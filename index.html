@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1v1 Arena</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            background: #0b0e17;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #gameWrapper {
+            position: relative;
+            width: 100vw;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            background: #141926;
+            border: 3px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+        }
+        #gameWrapper::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.14) 0px,
+                rgba(0, 0, 0, 0.14) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 20;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+                radial-gradient(circle at 50% 25%, rgba(30, 58, 138, 0.85) 0%, rgba(7, 10, 22, 0.97) 75%);
+            background-size: 28px 28px, 28px 28px, 100% 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 18px;
+            z-index: 10;
+            overflow-y: auto;
+            backdrop-filter: blur(4px);
+        }
+        .overlay.visible { display: flex; }
+        @keyframes neonPulse {
+            0%, 100% { text-shadow: 0 4px 0 #854d0e, 0 0 18px rgba(250, 204, 21, 0.75), 0 0 36px rgba(56, 189, 248, 0.35); }
+            50% { text-shadow: 0 4px 0 #854d0e, 0 0 28px rgba(250, 204, 21, 1), 0 0 54px rgba(56, 189, 248, 0.7); }
+        }
+        h1 {
+            font-size: clamp(20px, 3.8vw, 36px);
+            color: #facc15;
+            letter-spacing: 2px;
+            animation: neonPulse 2.4s ease-in-out infinite;
+            text-align: center;
+        }
+        .title-badge {
+            font-size: 8px;
+            color: #38bdf8;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            padding: 5px 12px;
+            border-radius: 999px;
+            letter-spacing: 1px;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+        }
+        .btn-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+        button {
+            font-family: 'Press Start 2P', monospace;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: transform 0.12s, box-shadow 0.15s, filter 0.15s;
+        }
+        button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+        button:active:not(:disabled) { transform: scale(0.96); }
+        .main-btn {
+            font-size: clamp(10px, 1.6vw, 13px);
+            padding: 13px 24px;
+            background: linear-gradient(180deg, #3b82f6 0%, #1e40af 100%);
+            color: #fff;
+            border: 2px solid #93c5fd;
+            box-shadow: 0 5px 0 #1e3a8a, 0 0 20px rgba(59, 130, 246, 0.45);
+        }
+        .shop-btn {
+            font-size: clamp(9px, 1.4vw, 11px);
+            padding: 11px 20px;
+            background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+            color: #0f172a;
+            border: 2px solid #fef08a;
+            box-shadow: 0 5px 0 #854d0e, 0 0 18px rgba(250, 204, 21, 0.4);
+        }
+        .char-panels {
+            display: flex;
+            gap: 14px;
+            width: 100%;
+            max-width: 880px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .char-panel {
+            flex: 1;
+            min-width: 270px;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(9, 13, 28, 0.96) 100%);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(56, 189, 248, 0.08);
+        }
+        .char-options {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            width: 100%;
+        }
+        .char-card {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #475569;
+            color: #e2e8f0;
+            padding: 7px 3px;
+            font-size: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            position: relative;
+            border-radius: 8px;
+        }
+        .char-card.selected {
+            background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%);
+            border-color: #facc15;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.75);
+        }
+        .char-card.locked {
+            opacity: 0.45;
+            filter: grayscale(85%);
+        }
+        .mini-jersey {
+            width: 20px;
+            height: 22px;
+            border-radius: 5px 5px 3px 3px;
+            border: 1.5px solid rgba(255,255,255,0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.35);
+        }
+        .char-desc {
+            font-size: 6.5px;
+            color: #bae6fd;
+            text-align: center;
+            min-height: 18px;
+            line-height: 1.45;
+            background: rgba(2, 6, 23, 0.7);
+            padding: 5px 8px;
+            border-radius: 6px;
+            width: 100%;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+        .shop-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            max-width: 860px;
+        }
+        .shop-item {
+            width: 152px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 2px solid #94a3b8;
+            border-radius: 10px;
+            padding: 9px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+        }
+        .shop-item.common { border-color: #94a3b8; }
+        .shop-item.rare { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.28); }
+        .shop-item.mythic { border-color: #c084fc; box-shadow: 0 0 16px rgba(192, 132, 252, 0.35); }
+        .shop-item.legendary { border-color: #facc15; box-shadow: 0 0 18px rgba(250, 204, 21, 0.42); }
+        .buy-btn {
+            width: 100%;
+            font-size: 7px;
+            padding: 7px;
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+            color: #fff;
+            border: 2px solid #bbf7d0;
+            box-shadow: 0 3px 0 #14532d;
+        }
+        .buy-btn:disabled {
+            background: #334155;
+            border-color: #64748b;
+            color: #94a3b8;
+            box-shadow: none;
+        }
+        #hud {
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            font-size: clamp(8px, 1.5vw, 12px);
+            text-shadow: 2px 2px 0 #000;
+            z-index: 5;
+        }
+        #statusBanner {
+            position: absolute;
+            top: 48px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(9px, 1.6vw, 13px);
+            color: #fde047;
+            text-shadow: 2px 2px 0 #000;
+            text-align: center;
+            pointer-events: none;
+            z-index: 5;
+        }
+        #controlsHint {
+            margin-top: 8px;
+            font-size: 8px;
+            color: #94a3b8;
+            text-align: center;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameWrapper">
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <div id="hud">
+            <div id="p1ScoreHud">P1: 0</div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div style="color:#facc15;">FIRST TO 11</div>
+                <button id="inGameMenuBtn" style="pointer-events:auto; font-size:7px; padding:5px 8px; background:#334155; color:#fff; border:2px solid #94a3b8;">MENU</button>
+            </div>
+            <div id="p2ScoreHud">P2: 0</div>
+        </div>
+        <div id="statusBanner"></div>
+
+        <!-- Title Overlay -->
+        <div id="titleOverlay" class="overlay visible">
+            <div class="title-badge">★ NEXT-GEN RETRO EDITION ★</div>
+            <h1>1V1 ARENA</h1>
+            <div style="font-size:8px; color:#94a3b8; letter-spacing:1px;">FIRST TO 11 &bull; MAKE IT TAKE IT</div>
+            <div class="btn-row" style="margin-top:6px;">
+                <button id="btn1vCPU" class="main-btn">1vCPU</button>
+                <button id="btn1v1" class="main-btn" style="background:linear-gradient(180deg,#8b5cf6 0%,#5b21b6 100%); border-color:#ddd6fe; box-shadow:0 5px 0 #4c1d95, 0 0 20px rgba(139,92,246,0.45);">1v1 LOCAL</button>
+            </div>
+            <button id="btnShop" class="shop-btn" style="margin-top:4px;">★ BALLER SHOP ★</button>
+        </div>
+
+        <!-- Shop Overlay -->
+        <div id="shopOverlay" class="overlay" style="justify-content: flex-start;">
+            <h1 style="font-size:18px;">BALLER SHOP</h1>
+            <div style="font-size:10px; color:#4ade80; border:2px solid #22c55e; padding:6px 12px; border-radius:6px;">
+                COINS: <span id="shopCoinCount">0</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center;">
+                <input id="cheatCodeInput" type="text" placeholder="CODE" maxlength="10" style="font-family:'Press Start 2P',monospace; font-size:9px; padding:7px; width:120px; text-align:center; border-radius:6px; border:2px solid #64748b; background:#0f172a; color:#fff;">
+                <button id="cheatCodeBtn" style="font-size:8px; padding:8px 10px; background:#9333ea; color:#fff; border:2px solid #d8b4fe;">REDEEM</button>
+            </div>
+            <div id="cheatCodeMsg" style="font-size:8px; min-height:10px;"></div>
+            <div class="shop-grid" id="shopGrid"></div>
+            <button id="closeShopBtn" class="main-btn" style="background:#475569; border-color:#94a3b8; font-size:9px; padding:8px 16px;">BACK</button>
+        </div>
+
+        <!-- Character Select Overlay -->
+        <div id="charOverlay" class="overlay">
+            <h1 style="font-size:16px;">SELECT PLAYERS</h1>
+            <div class="char-panels">
+                <div class="char-panel">
+                    <div style="font-size:9px; color:#38bdf8;">P1</div>
+                    <div class="char-options" id="p1CharOptions"></div>
+                    <div class="char-desc" id="p1CharDesc"></div>
+                </div>
+                <div class="char-panel">
+                    <div style="font-size:9px; color:#f87171;" id="p2Label">P2 / CPU</div>
+                    <div class="char-options" id="p2CharOptions"></div>
+                    <div class="char-desc" id="p2CharDesc"></div>
+                </div>
+            </div>
+            <div class="btn-row">
+                <button id="charBackBtn" class="main-btn" style="background:#475569; border-color:#94a3b8;">BACK</button>
+                <button id="playBtn" class="main-btn" style="background:#16a34a; border-color:#86efac;">PLAY MATCH</button>
+            </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="gameOverOverlay" class="overlay">
+            <h1 id="winnerText">P1 WINS!</h1>
+            <div id="rewardText" style="font-size:11px; color:#4ade80;">+100 COINS!</div>
+            <div class="btn-row">
+                <button id="rematchBtn" class="main-btn">REMATCH</button>
+                <button id="menuBtn" class="shop-btn">MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="controlsHint">
+        P1: <b>A/D</b> Move &bull; <b>W</b> Jump &bull; <b>Hold F</b> Shoot / Dunk &bull; <b>1</b> Check Up &nbsp;|&nbsp;
+        P2: <b>&#8592;/&#8594;</b> Move &bull; <b>&#8593;</b> Jump &bull; <b>Hold L</b> Shoot / Dunk &bull; <b>0</b> Check Up
+    </div>
+
+    <script>
+    (function() {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = 960, H = 540, FLOOR = 470;
+        const GRAVITY = 0.55;
+        const WIN_SCORE = 11;
+
+        const CHARACTERS = {
+            ace:    { id:'ace', name:'ACE', tag:'ALL-AROUND', w:30, h:70, speed:8.0, jump:-12.2, green3:0.16, greenMid:0.20, rarity:'common', price:0, unlocked:true, color:'#2563eb', skin:'#f1c27d', desc:'FAST • BALANCED 3PT & MID' },
+            jax:    { id:'jax', name:'JAX', tag:'SCRAPPY', w:30, h:68, speed:7.4, jump:-12.0, green3:0.08, greenMid:0.18, rarity:'common', price:150, unlocked:false, color:'#475569', skin:'#f8b4b4', desc:'SCRAPPY • DECENT MID • WEAK 3PT' },
+            bruno:  { id:'bruno', name:'BRUNO', tag:'TANK DUNK', w:48, h:86, speed:4.8, jump:-11.2, green3:0.05, greenMid:0.16, rarity:'common', price:150, unlocked:false, color:'#52525b', skin:'#e0ac69', desc:'TANK • SOLID DUNK • TERRIBLE 3PT', canDunk:true },
+            damien: { id:'damien', name:'DAMIEN', tag:'AIRBALL', w:30, h:70, speed:8.0, jump:-12.2, green3:0.16, greenMid:0.18, rarity:'rare', price:400, unlocked:false, color:'#1c1917', skin:'#f1c27d', desc:'NORMAL SHOT • MISS AIRBALL • BRICKS DUNKS', canDunk:true },
+            adarsh: { id:'adarsh', name:'ADARSH', tag:'GODLY MID', w:36, h:76, speed:6.5, jump:-15.2, green3:0.00, greenMid:0.42, rarity:'rare', price:400, unlocked:false, color:'#dc2626', skin:'#c68642', desc:'FLYING JUMP • GODLY MID • NO 3PT' },
+            elijah: { id:'elijah', name:'ELIJAH J', tag:'STRICT 3PT', w:30, h:70, speed:8.4, jump:-12.2, green3:0.07, greenMid:0.18, rarity:'rare', price:500, unlocked:false, color:'#0ea5e9', skin:'#8B5A2B', desc:'FAST • STRICT 3S & DUNK • TRASH TALK', canDunk:true },
+            xander: { id:'xander', name:'XANDER', tag:'3PT SNIPER', w:42, h:68, speed:6.2, jump:-13.0, green3:0.40, greenMid:0.18, rarity:'mythic', price:900, unlocked:false, color:'#059669', skin:'#e0ac69', desc:'WIDE • MASSIVE 3PT • AVG MID' },
+            osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:1200, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • VEER 3PT • ADARSH MID • DUNK', canDunk:true },
+            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.36, greenMid:0.06, rarity:'legendary', price:1500, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • HUGE 3 & DUNK', canDunk:true },
+            matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1500, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true }
+        };
+
+        const RARITY_COLORS = {
+            common: '#94a3b8', rare: '#3b82f6', mythic: '#a855f7', legendary: '#eab308'
+        };
+
+        let coins = 0;
+        let unlockedChars = ['ace'];
+        try {
+            const sc = localStorage.getItem('ballerCoins');
+            if (sc !== null) coins = parseInt(sc, 10) || 0;
+            const su = JSON.parse(localStorage.getItem('ballerUnlocked'));
+            if (Array.isArray(su)) unlockedChars = su;
+        } catch(e) {}
+        unlockedChars.forEach(id => { if (CHARACTERS[id]) CHARACTERS[id].unlocked = true; });
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('ballerCoins', coins);
+                localStorage.setItem('ballerUnlocked', JSON.stringify(unlockedChars));
+            } catch(e) {}
+        }
+
+        // Game state
+        let isVsCPU = true, gameRunning = false, gameOver = false;
+        let checkUpState = null; // null | { player: p1/p2, timer: number }
+        let selected = { p1: 'ace', p2: 'ace' };
+        let score1 = 0, score2 = 0;
+        const keys = {};
+        const popups = [];
+        const particles = [];
+        let screenFlash = 0;
+        let crowdHype = 0;
+        let frameCount = 0;
+        const crowd = Array.from({ length: 34 }, (_, i) => ({
+            x: 24 + i * 28,
+            y: 265 + (i % 2) * 28,
+            color: ['#ef4444', '#3b82f6', '#eab308', '#22c55e', '#a855f7', '#f97316', '#ec4899'][i % 7],
+            phase: Math.random() * Math.PI * 2,
+            skin: ['#f1c27d', '#c68642', '#8B5A2B', '#e0ac69', '#f8b4b4'][i % 5]
+        }));
+        const hoops = [
+            { x: 75, y: 245, rimX: 92, rimY: 245, swish: 0 },
+            { x: W - 75, y: 245, rimX: W - 92, rimY: 245, swish: 0 }
+        ];
+        const ball = { x: W / 2, y: FLOOR - 14, vx: 0, vy: 0, r: 11, spin: 0, holder: null, shooter: null, willMake: false, isThree: false, isAirball: false, inFlight: false, dropped: false };
+
+        function makePlayer(charId, isP1) {
+            const c = CHARACTERS[charId] || CHARACTERS.ace;
+            return {
+                charId: c.id,
+                isP1,
+                x: isP1 ? 220 : W - 220 - c.w,
+                y: FLOOR - c.h,
+                w: c.w,
+                h: c.h,
+                vx: 0,
+                vy: 0,
+                facing: isP1 ? 1 : -1,
+                onGround: true,
+                isShooting: false,
+                isDunking: false,
+                hangTimer: 0,
+                meter: 0,
+                meterDir: 1,
+                trashText: '',
+                trashTimer: 0,
+                blockTimer: 0
+            };
+        }
+        let p1 = makePlayer('ace', true);
+        let p2 = makePlayer('ace', false);
+
+        // UI Elements
+        const titleOverlay = document.getElementById('titleOverlay');
+        const shopOverlay = document.getElementById('shopOverlay');
+        const charOverlay = document.getElementById('charOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const shopGrid = document.getElementById('shopGrid');
+        const shopCoinCount = document.getElementById('shopCoinCount');
+        const statusBanner = document.getElementById('statusBanner');
+
+        function showStatus(txt, ms = 1400) {
+            statusBanner.textContent = txt;
+            clearTimeout(showStatus._t);
+            if (ms > 0) showStatus._t = setTimeout(() => statusBanner.textContent = '', ms);
+        }
+
+        function renderShop() {
+            shopCoinCount.textContent = coins;
+            shopGrid.innerHTML = '';
+            Object.values(CHARACTERS).forEach(c => {
+                const div = document.createElement('div');
+                div.className = `shop-item ${c.rarity}`;
+                div.innerHTML = `
+                    <div style="font-size:6.5px; color:${RARITY_COLORS[c.rarity]}; letter-spacing:1px;">${c.rarity.toUpperCase()}</div>
+                    <div class="mini-jersey" style="background:${c.color}; width:26px; height:28px; font-size:9px;">${c.name[0]}</div>
+                    <div style="font-size:9px; color:#fff;">${c.name}</div>
+                    <div style="font-size:5.5px; color:#94a3b8; text-align:center; line-height:1.4; min-height:22px;">${c.desc}</div>
+                    <button class="buy-btn" ${c.unlocked ? 'disabled' : ''}>${c.unlocked ? 'OWNED' : 'BUY ' + c.price}</button>
+                `;
+                const btn = div.querySelector('button');
+                if (!c.unlocked) {
+                    btn.addEventListener('click', () => {
+                        if (coins >= c.price) {
+                            coins -= c.price;
+                            c.unlocked = true;
+                            if (!unlockedChars.includes(c.id)) unlockedChars.push(c.id);
+                            saveProgress();
+                            renderShop();
+                            renderCharSelect();
+                        } else {
+                            btn.style.background = '#ef4444';
+                            setTimeout(() => btn.style.background = '', 300);
+                        }
+                    });
+                }
+                shopGrid.appendChild(div);
+            });
+        }
+
+        function renderCharSelect() {
+            ['p1', 'p2'].forEach(pk => {
+                const box = document.getElementById(pk + 'CharOptions');
+                box.innerHTML = '';
+                Object.values(CHARACTERS).forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!c.unlocked ? 'locked' : ''}`;
+                    btn.style.borderBottom = `3px solid ${RARITY_COLORS[c.rarity]}`;
+                    btn.innerHTML = `<div class="mini-jersey" style="background:${c.color};">${c.unlocked ? c.name[0] : '🔒'}</div><span>${c.name}</span><span style="color:${RARITY_COLORS[c.rarity]}; font-size:5px;">${c.unlocked ? c.tag : 'LOCKED'}</span>`;
+                    btn.addEventListener('click', () => {
+                        if (!c.unlocked) return;
+                        selected[pk] = c.id;
+                        document.getElementById(pk + 'CharDesc').textContent = c.desc;
+                        renderCharSelect();
+                    });
+                    box.appendChild(btn);
+                });
+                document.getElementById(pk + 'CharDesc').textContent = CHARACTERS[selected[pk]].desc;
+            });
+        }
+
+        function startMatch() {
+            score1 = 0; score2 = 0; gameOver = false; gameRunning = true;
+            checkUpState = null;
+            popups.length = 0;
+            p1 = makePlayer(selected.p1, true);
+            p2 = makePlayer(selected.p2, false);
+            giveBall(p1);
+            updateHud();
+            charOverlay.classList.remove('visible');
+            gameOverOverlay.classList.remove('visible');
+            showStatus('TIP OFF!', 1000);
+        }
+
+        function giveBall(p) {
+            ball.holder = p; ball.inFlight = false; ball.isAirball = false; ball.dropped = false;
+            ball.vx = 0; ball.vy = 0;
+        }
+
+        function updateHud() {
+            document.getElementById('p1ScoreHud').textContent = `${CHARACTERS[p1.charId].name}: ${score1}`;
+            document.getElementById('p2ScoreHud').textContent = `${CHARACTERS[p2.charId].name}: ${score2}`;
+        }
+
+        function targetHoop(p) { return p.isP1 ? hoops[1] : hoops[0]; }
+        function isThreePoint(p) {
+            const cx = p.x + p.w / 2;
+            return p.isP1 ? cx < W / 2 : cx > W / 2;
+        }
+        function inDunkZone(p) {
+            const c = CHARACTERS[p.charId];
+            if (!c.canDunk) return false;
+            const h = targetHoop(p);
+            const range = (p.charId === 'veer' || p.charId === 'matty' || p.charId === 'osman') ? 195 : 170;
+            return Math.abs((p.x + p.w / 2) - h.rimX) < range;
+        }
+
+        function getShotContest(shooter) {
+            const def = shooter.isP1 ? p2 : p1;
+            const scx = shooter.x + shooter.w / 2;
+            const dcx = def.x + def.w / 2;
+            const dx = Math.abs(scx - dcx);
+            const hoop = targetHoop(shooter);
+            const inFront = shooter.isP1 ? (dcx >= scx - 15 && dcx <= hoop.rimX + 20) : (dcx <= scx + 15 && dcx >= hoop.rimX - 20);
+            const dist = dx - (def.onGround ? 0 : 22);
+
+            if (inFront && dist < 42) return { label: 'SMOTHERED!', pct: Math.min(100, Math.round(75 + (42 - Math.max(0, dist)) * 0.6)), mult: 0.35, color: '#ef4444' };
+            if (inFront && dist < 85) return { label: 'LIGHT CONTEST', pct: Math.round(20 + (85 - dist) * 0.7), mult: 0.70, color: '#facc15' };
+            if (dx < 115) return { label: 'OPEN', pct: Math.max(5, Math.round((115 - dx) * 0.15)), mult: 0.92, color: '#38bdf8' };
+            return { label: 'WIDE OPEN', pct: 0, mult: 1.0, color: '#4ade80' };
+        }
+
+        function releaseShot(p) {
+            const c = CHARACTERS[p.charId];
+            const h = targetHoop(p);
+            const is3 = isThreePoint(p);
+            const contest = getShotContest(p);
+            const center = 0.80;
+            const baseGw = p.isDunking ? (p.charId === 'elijah' ? 0.08 : 0.22) : (is3 ? c.green3 : c.greenMid);
+            const gw = Math.max(0.03, baseGw * contest.mult);
+            let hitGreen = Math.abs(p.meter - center) <= gw / 2;
+
+            // Force a miss if the shot is 90%-100% smothered
+            if (contest.pct >= 90) {
+                hitGreen = false;
+            }
+
+            popups.push({
+                x: p.x + p.w / 2,
+                y: p.y - 38,
+                text: `${contest.pct}% ${contest.label}`,
+                color: contest.color,
+                life: 65
+            });
+
+            if (p.charId === 'damien' && p.isDunking) {
+                hitGreen = false;
+                popups.push({ x: h.rimX, y: h.rimY - 35, text: 'EPIC FAIL! HE ALWAYS BRICKS', color: '#f97316', life: 80 });
+            }
+
+            ball.holder = null;
+            ball.shooter = p;
+            ball.inFlight = true;
+            ball.dropped = false;
+            ball.isThree = is3;
+            ball.willMake = hitGreen;
+            ball.isAirball = !hitGreen && p.charId === 'damien' && !p.isDunking;
+
+            if (p.isDunking) {
+                p.isDunking = false;
+                p.isShooting = false;
+                if (hitGreen) {
+                    ball.x = h.rimX; ball.y = h.rimY;
+                    scoreBucket(p, 2, p.charId === 'elijah' ? 'TOMAHAWK! +2' : (p.charId === 'matty' ? 'BACK SCRATCH! +2' : 'DUNK! +2'));
+                } else {
+                    ball.x = h.rimX; ball.y = h.rimY - 5;
+                    ball.vx = p.isP1 ? -5 : 5; ball.vy = -6;
+                    if (p.charId !== 'damien') popups.push({ x: h.rimX, y: h.rimY - 25, text: 'BRICK!', color: '#ef4444', life: 55 });
+                }
+                return;
+            }
+
+            p.isShooting = false;
+            const targetX = ball.isAirball ? h.rimX + (p.isP1 ? -35 : 35) : h.rimX;
+            const targetY = ball.isAirball ? h.rimY + 45 : h.rimY;
+            const dx = targetX - ball.x;
+            const dy = targetY - ball.y;
+            const dist = Math.abs(dx);
+            const g = 0.48;
+            const t = Math.max(30, Math.min(54, 24 + dist * 0.042));
+            ball.vx = dx / t;
+            ball.vy = (dy - 0.5 * g * t * t) / t;
+            ball.spin = p.isP1 ? -0.35 : 0.35;
+            const relColor = hitGreen ? '#4ade80' : (ball.isAirball ? '#f97316' : '#38bdf8');
+            for (let i = 0; i < (hitGreen ? 20 : 12); i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2.0 + Math.random() * (hitGreen ? 5.2 : 3.2);
+                particles.push({
+                    x: ball.x,
+                    y: ball.y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.2,
+                    color: i % 2 === 0 ? relColor : '#fef08a',
+                    size: hitGreen ? 4.5 : 3.5,
+                    life: hitGreen ? 26 : 16
+                });
+            }
+            if (hitGreen) {
+                screenFlash = 8;
+                popups.push({ x: p.x + p.w/2, y: p.y - 20, text: 'GREEN!', color: '#4ade80', life: 45 });
+            } else if (ball.isAirball) {
+                popups.push({ x: p.x + p.w/2, y: p.y - 20, text: 'AIRBALL!', color: '#f97316', life: 60 });
+            }
+        }
+
+        function scoreBucket(p, pts, label) {
+            const h = targetHoop(p);
+            ball.inFlight = false;
+            ball.dropped = true;
+            if (p.isP1) score1 += pts; else score2 += pts;
+            h.swish = 40;
+            crowdHype = 120;
+            screenFlash = 14;
+            updateHud();
+            popups.push({ x: h.rimX, y: h.rimY - 30, text: label, color: '#facc15', life: 65 });
+
+            const colors = ['#facc15', '#4ade80', '#38bdf8', '#f97316', '#ec4899', '#ffffff'];
+            for (let i = 0; i < 28; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2.5 + Math.random() * 5.5;
+                particles.push({
+                    x: h.rimX,
+                    y: h.rimY + 6,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 2.5,
+                    color: colors[i % colors.length],
+                    size: 4 + Math.random() * 4,
+                    life: 35 + Math.random() * 25
+                });
+            }
+
+            ball.x = h.rimX;
+            ball.y = h.rimY + 4;
+            ball.vx = 0;
+            ball.vy = 5.2;
+
+            if (p.charId === 'elijah') {
+                p.trashText = "TOO EASY! GUARD UP!";
+                p.trashTimer = 110;
+            }
+
+            if (score1 >= WIN_SCORE || score2 >= WIN_SCORE) {
+                gameOver = true; gameRunning = false;
+                const p1Won = score1 >= WIN_SCORE;
+                const reward = isVsCPU ? (p1Won ? 100 : 25) : 50;
+                coins += reward;
+                saveProgress();
+                document.getElementById('winnerText').textContent = `${p1Won ? CHARACTERS[p1.charId].name : CHARACTERS[p2.charId].name} WINS!`;
+                document.getElementById('rewardText').textContent = `+${reward} COINS!`;
+                gameOverOverlay.classList.add('visible');
+                return;
+            }
+            setTimeout(() => {
+                if (gameRunning && !gameOver) {
+                    p1.x = W / 2 - 90 - p1.w / 2;
+                    p1.y = FLOOR - p1.h;
+                    p1.vx = 0; p1.vy = 0; p1.onGround = true; p1.isShooting = false; p1.isDunking = false; p1.facing = 1;
+                    p2.x = W / 2 + 90 - p2.w / 2;
+                    p2.y = FLOOR - p2.h;
+                    p2.vx = 0; p2.vy = 0; p2.onGround = true; p2.isShooting = false; p2.isDunking = false; p2.facing = -1;
+                    giveBall(p);
+                    checkUpState = { scorer: p, holder: p, stage: 1, timer: 0 };
+                    showStatus(p.isP1 ? 'CHECK UP! P1 PRESS [1] TO PASS' : (isVsCPU ? 'CPU CHECKING UP...' : 'CHECK UP! P2 PRESS [0] TO PASS'), 0);
+                }
+            }, 650);
+        }
+
+        function updatePlayer(p, moveLeft, moveRight, wantJump, holdShoot) {
+            const c = CHARACTERS[p.charId];
+            if (p.trashTimer > 0) p.trashTimer--;
+            if (p.blockTimer > 0) p.blockTimer--;
+
+            if (!p.isShooting && !p.isDunking) {
+                const moveBoost = 1.35;
+                p.vx = ((moveRight ? c.speed : 0) - (moveLeft ? c.speed : 0)) * moveBoost;
+                if (p.vx > 0) p.facing = 1;
+                if (p.vx < 0) p.facing = -1;
+            } else {
+                p.vx *= 0.85;
+            }
+
+            if (wantJump && p.onGround) {
+                p.vy = -11.0;
+                p.onGround = false;
+            }
+
+            if (holdShoot && ball.holder === p && !p.isShooting && !p.isDunking) {
+                p.meter = 0; p.meterDir = 1;
+                if (inDunkZone(p) && (!p.onGround || wantJump || p.charId === 'veer' || p.charId === 'matty' || p.charId === 'osman')) {
+                    p.isDunking = true;
+                    p.dunkStartX = p.x;
+                    p.dunkStartY = p.y;
+                    p.dunkTargetX = targetHoop(p).rimX - p.w / 2 - p.facing * 18;
+                    p.dunkTargetY = targetHoop(p).rimY - 10;
+                    p.dunkDist = Math.abs(p.dunkTargetX - p.dunkStartX);
+                    p.dunkTrail = [];
+                    p.vy = -14.8;
+                    p.onGround = false;
+                    const padX = p.x + p.w / 2;
+                    for (let i = 0; i < 16; i++) {
+                        particles.push({
+                            x: padX + (Math.random() - 0.5) * 34,
+                            y: FLOOR - 2,
+                            vx: (Math.random() - 0.5) * 4.8,
+                            vy: -2.2 - Math.random() * 4.6,
+                            color: i % 2 === 0 ? '#38bdf8' : '#facc15',
+                            size: 4 + Math.random() * 3,
+                            life: 24 + Math.random() * 14
+                        });
+                    }
+                    popups.push({ x: padX, y: FLOOR - 18, text: 'TAKEOFF!', color: '#38bdf8', life: 28 });
+                } else {
+                    p.isShooting = true;
+                    p.hangTimer = 18;
+                    if (p.onGround) {
+                        p.vy = -10.8;
+                        p.onGround = false;
+                        const padX = p.x + p.w / 2;
+                        for (let i = 0; i < 8; i++) {
+                            particles.push({
+                                x: padX + (Math.random() - 0.5) * 24,
+                                y: FLOOR - 2,
+                                vx: (Math.random() - 0.5) * 3.0,
+                                vy: -1.5 - Math.random() * 2.5,
+                                color: '#38bdf8',
+                                size: 3,
+                                life: 14
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (p.isShooting || p.isDunking) {
+                p.meter += p.meterDir * (p.isDunking ? 0.020 : 0.032);
+                if (p.meter >= 1) { p.meter = 1; p.meterDir = -1; }
+                if (p.meter <= 0) { p.meter = 0; p.meterDir = 1; }
+
+                if (p.isDunking) {
+                    const progress = Math.min(1, p.meter / 0.80);
+                    const arcPeak = 32 + Math.min(72, (p.dunkDist || 80) * 0.42);
+                    const arcHeight = Math.sin(progress * Math.PI) * arcPeak;
+                    p.x = p.dunkStartX + (p.dunkTargetX - p.dunkStartX) * progress;
+                    p.y = p.dunkStartY + (p.dunkTargetY - p.dunkStartY) * progress - arcHeight;
+                    p.vy = 0;
+                    p.facing = p.isP1 ? 1 : -1;
+
+                    if (!p.dunkTrail) p.dunkTrail = [];
+                    p.dunkTrail.push({ x: p.x, y: p.y, w: p.w, h: p.h, life: 12 });
+                    if (p.dunkTrail.length > 7) p.dunkTrail.shift();
+                    if (frameCount % 2 === 0) {
+                        particles.push({
+                            x: p.x + p.w / 2 + (Math.random() - 0.5) * 16,
+                            y: p.y + p.h * 0.5 + (Math.random() - 0.5) * 20,
+                            vx: -p.facing * (1.8 + Math.random() * 2.2),
+                            vy: (Math.random() - 0.5) * 1.4,
+                            color: progress > 0.72 ? '#4ade80' : '#facc15',
+                            size: 4,
+                            life: 14
+                        });
+                    }
+                    if (!holdShoot) {
+                        releaseShot(p);
+                    }
+                } else if (!holdShoot) {
+                    releaseShot(p);
+                }
+            } else {
+                p.vy += GRAVITY * 1.45;
+                p.x = Math.max(20, Math.min(W - 20 - p.w, p.x + p.vx));
+                p.y += p.vy;
+                if (p.y + p.h >= FLOOR) {
+                    p.y = FLOOR - p.h;
+                    p.vy = 0;
+                    p.onGround = true;
+                }
+            }
+
+            if (p.isShooting && !p.isDunking) {
+                if (p.hangTimer > 0 && p.vy > -1.5) {
+                    p.hangTimer--;
+                    p.vy = 0;
+                } else {
+                    p.vy += GRAVITY * 1.15;
+                }
+                p.x = Math.max(20, Math.min(W - 20 - p.w, p.x + p.vx));
+                p.y += p.vy;
+                if (p.y + p.h >= FLOOR) {
+                    p.y = FLOOR - p.h;
+                    p.vy = 0;
+                    p.onGround = true;
+                }
+            }
+        }
+
+        function update() {
+            frameCount++;
+            if (crowdHype > 0) crowdHype--;
+            if (screenFlash > 0) screenFlash--;
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vy += 0.22;
+                pt.life--;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+            if (!gameRunning) return;
+            if (checkUpState) {
+                const holder = checkUpState.holder;
+                const other = holder.isP1 ? p2 : p1;
+                const handX = holder.x + (holder.facing > 0 ? holder.w + 4 : -4);
+                const handY = holder.y + holder.h * 0.42;
+
+                if (checkUpState.passing) {
+                    checkUpState.passT += 0.08;
+                    const t = Math.min(1, checkUpState.passT);
+                    const startX = checkUpState.fromX;
+                    const startY = checkUpState.fromY;
+                    const endX = other.x + (other.facing > 0 ? other.w + 4 : -4);
+                    const endY = other.y + other.h * 0.42;
+                    ball.x = startX + (endX - startX) * t;
+                    ball.y = startY + (endY - startY) * t - Math.sin(t * Math.PI) * 32;
+                    ball.spin += 0.3;
+                    if (t >= 1) {
+                        checkUpState.passing = false;
+                        giveBall(other);
+                        if (checkUpState.stage === 1) {
+                            checkUpState.stage = 2;
+                            checkUpState.holder = other;
+                            checkUpState.timer = 0;
+                            showStatus(other.isP1 ? 'P1 PRESS [1] TO CHECK BACK' : (isVsCPU ? 'CPU CHECKING BACK...' : 'P2 PRESS [0] TO CHECK BACK'), 0);
+                        } else {
+                            checkUpState = null;
+                            showStatus('PLAY!', 700);
+                        }
+                    }
+                    return;
+                }
+
+                ball.x = handX;
+                ball.y = handY;
+                const startPass = () => {
+                    checkUpState.passing = true;
+                    checkUpState.passT = 0;
+                    checkUpState.fromX = handX;
+                    checkUpState.fromY = handY;
+                };
+
+                if (isVsCPU && !holder.isP1) {
+                    checkUpState.timer++;
+                    if (checkUpState.timer > 35) startPass();
+                } else if ((holder.isP1 && keys['Digit1']) || (!holder.isP1 && keys['Digit0'])) {
+                    startPass();
+                }
+                return;
+            }
+            updatePlayer(p1, keys['KeyA'], keys['KeyD'], keys['KeyW'], keys['KeyF']);
+
+            if (isVsCPU) {
+                const cpuHas = ball.holder === p2;
+                const targetX = cpuHas ? 260 : p1.x + 30;
+                const left = p2.x > targetX + 18;
+                const right = p2.x < targetX - 18;
+                const jump = cpuHas && Math.abs(p2.x - hoops[0].rimX) < 260 && p2.onGround && Math.random() < 0.02;
+                const shoot = cpuHas && (!p2.onGround || Math.abs(p2.x - hoops[0].rimX) < 240) && Math.random() < 0.05 || (p2.isShooting && p2.meter < 0.78);
+                updatePlayer(p2, left, right, jump, shoot);
+            } else {
+                updatePlayer(p2, keys['ArrowLeft'], keys['ArrowRight'], keys['ArrowUp'], keys['KeyL']);
+            }
+
+            if (ball.holder) {
+                const h = ball.holder;
+                const isMoving = Math.abs(h.vx) > 0.3 && h.onGround;
+                const hoop = targetHoop(h);
+                const dunkProg = h.isDunking ? Math.min(1, h.meter / 0.80) : 0;
+                const dunkHandX = h.x + h.w / 2 + h.facing * (18 + dunkProg * (Math.abs(hoop.rimX - (h.x + h.w / 2)) - 18));
+                const dunkHandY = (h.y - 8) + ((hoop.rimY - 4) - (h.y - 8)) * dunkProg;
+                const handX = h.isDunking
+                    ? dunkHandX
+                    : (h.isShooting ? h.x + h.w / 2 + h.facing * 8 : h.x + (h.facing > 0 ? h.w + 6 : -6));
+                const handY = h.isDunking
+                    ? dunkHandY
+                    : (h.isShooting ? h.y - 6 : h.y + h.h * 0.42);
+
+                if (isMoving && !h.isShooting && !h.isDunking) {
+                    const phase = Math.sin(frameCount * 0.32);
+                    const bounce = Math.abs(phase);
+                    ball.x = handX;
+                    ball.y = handY + bounce * (FLOOR - ball.r - handY);
+                    if (bounce > 0.94 && frameCount % 4 === 0) {
+                        particles.push({
+                            x: ball.x,
+                            y: FLOOR - 2,
+                            vx: (Math.random() - 0.5) * 2.2,
+                            vy: -1.2 - Math.random() * 1.4,
+                            color: '#fef08a',
+                            size: 3,
+                            life: 14
+                        });
+                    }
+                } else {
+                    ball.x = handX;
+                    ball.y = handY;
+                }
+                ball.spin += h.isShooting ? 0.08 : h.vx * 0.1;
+            } else {
+                ball.vy += 0.48;
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+                ball.spin += ball.vx * 0.06;
+                if (ball.inFlight && frameCount % 2 === 0) {
+                    particles.push({
+                        x: ball.x + (Math.random() - 0.5) * 4,
+                        y: ball.y + (Math.random() - 0.5) * 4,
+                        vx: 0,
+                        vy: 0,
+                        color: ball.willMake ? '#4ade80' : (ball.isAirball ? '#f97316' : '#fef08a'),
+                        size: ball.willMake ? 6 : 4,
+                        life: 14
+                    });
+                }
+                if (ball.y + ball.r > FLOOR) {
+                    ball.y = FLOOR - ball.r;
+                    ball.vy *= -0.62;
+                    ball.vx *= 0.88;
+                    ball.inFlight = false;
+                }
+                if (ball.x - ball.r < 12) {
+                    ball.x = 12 + ball.r;
+                    ball.vx = Math.abs(ball.vx) * 0.72;
+                } else if (ball.x + ball.r > W - 12) {
+                    ball.x = W - 12 - ball.r;
+                    ball.vx = -Math.abs(ball.vx) * 0.72;
+                }
+                if (ball.y - ball.r < 12) {
+                    ball.y = 12 + ball.r;
+                    ball.vy = Math.abs(ball.vy) * 0.65;
+                }
+                if (ball.inFlight && ball.shooter) {
+                    const def = ball.shooter.isP1 ? p2 : p1;
+                    const distToDef = Math.hypot(ball.x - (def.x + def.w / 2), ball.y - (def.y + def.h * 0.25));
+                    if (!def.onGround && def.blockTimer <= 0 && distToDef < 64) {
+                        def.blockTimer = 28;
+                        ball.willMake = false;
+                        ball.inFlight = false;
+                        ball.dropped = false;
+                        ball.vx = def.isP1 ? 16 : -16;
+                        ball.vy = -8.0;
+                        ball.spin = def.isP1 ? 0.55 : -0.55;
+                        screenFlash = 12;
+                        popups.push({ x: def.x + def.w / 2, y: def.y - 26, text: 'BLOCKED!', color: '#38bdf8', life: 55 });
+                        for (let i = 0; i < 18; i++) {
+                            const ang = Math.random() * Math.PI * 2;
+                            const spd = 2.8 + Math.random() * 4.8;
+                            particles.push({
+                                x: ball.x,
+                                y: ball.y,
+                                vx: Math.cos(ang) * spd,
+                                vy: Math.sin(ang) * spd - 1.5,
+                                color: i % 2 === 0 ? '#38bdf8' : '#ffffff',
+                                size: 4 + Math.random() * 3,
+                                life: 22 + Math.random() * 14
+                            });
+                        }
+                    }
+                }
+                if (ball.inFlight && ball.willMake) {
+                    const h = targetHoop(ball.shooter);
+                    const distToRim = Math.hypot(ball.x - h.rimX, ball.y - h.rimY);
+                    const crossedRim = ball.vy > 0 && Math.abs(ball.x - h.rimX) < 38 && ball.y >= h.rimY - 18 && ball.y <= h.rimY + 34;
+                    const passedTarget = ball.vy > 0 && (ball.shooter.isP1 ? ball.x >= h.rimX - 6 : ball.x <= h.rimX + 6);
+                    if (distToRim < 46 || crossedRim || passedTarget) {
+                        scoreBucket(ball.shooter, ball.isThree ? 3 : 2, ball.isThree ? 'SWISH! +3' : 'SWISH! +2');
+                    }
+                } else if (ball.inFlight && !ball.willMake && !ball.isAirball && ball.shooter) {
+                    const h = targetHoop(ball.shooter);
+                    const distToRim = Math.hypot(ball.x - h.rimX, ball.y - h.rimY);
+                    if (distToRim < 30) {
+                        ball.inFlight = false;
+                        ball.dropped = false;
+                        const awayDir = ball.shooter.isP1 ? -1 : 1;
+                        ball.vx = awayDir * (5.5 + Math.random() * 3.5);
+                        ball.vy = -7.5 - Math.random() * 2.5;
+                        ball.spin = awayDir * 0.45;
+                        popups.push({ x: h.rimX, y: h.rimY - 24, text: 'CLANK!', color: '#f97316', life: 45 });
+                        for (let i = 0; i < 10; i++) {
+                            particles.push({
+                                x: h.rimX,
+                                y: h.rimY,
+                                vx: awayDir * (1.5 + Math.random() * 3.5) + (Math.random() - 0.5) * 2,
+                                vy: -2 - Math.random() * 3.5,
+                                color: i % 2 === 0 ? '#f97316' : '#fef08a',
+                                size: 3.5,
+                                life: 16 + Math.random() * 10
+                            });
+                        }
+                    }
+                }
+
+                if (!ball.dropped && (!ball.inFlight || ball.vy > 2)) {
+                    [p1, p2].forEach(p => {
+                        if (ball.holder) return;
+                        if (ball.x > p.x - 16 && ball.x < p.x + p.w + 16 && ball.y > p.y - 16 && ball.y < p.y + p.h + 16) {
+                            giveBall(p);
+                            popups.push({ x: p.x + p.w/2, y: p.y - 16, text: 'REBOUND!', color: '#38bdf8', life: 35 });
+                        }
+                    });
+                }
+            }
+
+            hoops.forEach(h => { if (h.swish > 0) h.swish--; });
+            for (let i = popups.length - 1; i >= 0; i--) {
+                popups[i].y -= 0.7;
+                popups[i].life--;
+                if (popups[i].life <= 0) popups.splice(i, 1);
+            }
+        }
+
+        function drawCourt() {
+            const bg = ctx.createLinearGradient(0, 0, 0, FLOOR);
+            bg.addColorStop(0, '#070914');
+            bg.addColorStop(0.55, '#130f2b');
+            bg.addColorStop(1, '#1e1640');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, FLOOR);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 42); ctx.lineTo(W, 42);
+            ctx.moveTo(0, 74); ctx.lineTo(W, 74);
+            for (let tx = 0; tx < W; tx += 48) {
+                ctx.moveTo(tx, 42); ctx.lineTo(tx + 24, 74);
+                ctx.moveTo(tx + 24, 74); ctx.lineTo(tx + 48, 42);
+            }
+            ctx.stroke();
+
+            const bannerColors = ['#3b82f6', '#eab308', '#ef4444', '#22c55e'];
+            [180, 320, W - 320, W - 180].forEach((bx, idx) => {
+                ctx.fillStyle = bannerColors[idx];
+                ctx.fillRect(bx - 16, 74, 32, 48);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(bx - 12, 82, 24, 28);
+            });
+            for (let sx = 160; sx <= W - 160; sx += 320) {
+                const beam = ctx.createLinearGradient(sx, 0, sx, FLOOR);
+                beam.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+                beam.addColorStop(0.5, 'rgba(250, 204, 21, 0.10)');
+                beam.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctx.fillStyle = beam;
+                ctx.beginPath();
+                ctx.moveTo(sx - 28, 0);
+                ctx.lineTo(sx + 28, 0);
+                ctx.lineTo(sx + 150, FLOOR);
+                ctx.lineTo(sx - 150, FLOOR);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(sx - 20, 4, 40, 6);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(sx, 10, 32, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = '#191642';
+            ctx.fillRect(0, 246, W, FLOOR - 246);
+            [246, 292, 338].forEach(ry => {
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(0, ry, W, 6);
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(0, ry, W, 2);
+            });
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 224, W, 22);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 8px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            const scrollX = (frameCount * 1.4) % (W + 300) - 150;
+            ctx.fillText('★ RETRO 1V1 ARENA ★ MAKE IT TAKE IT ★ FIRST TO 11 ★', scrollX, 239);
+            const floorGrad = ctx.createLinearGradient(0, FLOOR, 0, H);
+            floorGrad.addColorStop(0, '#f59e0b');
+            floorGrad.addColorStop(0.35, '#d97706');
+            floorGrad.addColorStop(1, '#78350f');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, FLOOR, W, H - FLOOR);
+
+            ctx.fillStyle = 'rgba(0,0,0,0.12)';
+            for (let py = FLOOR + 10; py < H; py += 12) {
+                ctx.fillRect(0, py, W, 2);
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.06)';
+            for (let px = 0; px < W; px += 64) {
+                ctx.fillRect(px, FLOOR, 2, H - FLOOR);
+            }
+            ctx.fillStyle = 'rgba(29, 78, 216, 0.65)';
+            ctx.fillRect(0, FLOOR, 175, H - FLOOR);
+            ctx.strokeStyle = 'rgba(147, 197, 253, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(2, FLOOR + 2, 171, H - FLOOR - 4);
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.65)';
+            ctx.fillRect(W - 175, FLOOR, 175, H - FLOOR);
+            ctx.strokeStyle = 'rgba(252, 165, 165, 0.7)';
+            ctx.strokeRect(W - 173, FLOOR + 2, 171, H - FLOOR - 4);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(W / 2, FLOOR + 32, 54, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            const horizonGlow = ctx.createLinearGradient(0, FLOOR - 8, 0, FLOOR + 14);
+            horizonGlow.addColorStop(0, 'rgba(56, 189, 248, 0)');
+            horizonGlow.addColorStop(0.5, 'rgba(56, 189, 248, 0.45)');
+            horizonGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = horizonGlow;
+            ctx.fillRect(0, FLOOR - 8, W, 22);
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2;
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(0, FLOOR, W, 4);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(W / 2 - 3, FLOOR, 6, H - FLOOR);
+            ctx.font = 'bold 8px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('3PT', W / 2, FLOOR + 56);
+
+            if (ball.holder && CHARACTERS[ball.holder.charId].canDunk) {
+                const holder = ball.holder;
+                const h = targetHoop(holder);
+                const range = (holder.charId === 'veer' || holder.charId === 'matty' || holder.charId === 'osman') ? 195 : 170;
+                const isInZone = inDunkZone(holder);
+                const startX = holder.isP1 ? h.rimX - range : h.rimX;
+                ctx.save();
+                ctx.fillStyle = isInZone ? 'rgba(74, 222, 128, 0.28)' : 'rgba(250, 204, 21, 0.14)';
+                ctx.fillRect(startX, FLOOR, range, 14);
+                ctx.strokeStyle = isInZone ? '#4ade80' : '#facc15';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(holder.isP1 ? startX : startX + range, FLOOR - 60);
+                ctx.lineTo(holder.isP1 ? startX : startX + range, FLOOR + 14);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = isInZone ? '#4ade80' : '#facc15';
+                ctx.font = 'bold 8px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(isInZone ? 'DUNK READY!' : 'DUNK ZONE', startX + range / 2, FLOOR + 30);
+                ctx.restore();
+            }
+
+            hoops.forEach((h, i) => {
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(i === 0 ? 48 : W - 58, h.y - 10, 10, FLOOR - h.y + 10);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(i === 0 ? 66 : W - 74, h.y - 55, 8, 75);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(i === 0 ? 66 : W - 74, h.y - 25, 8, 25);
+
+                const rimLeft = h.rimX - 18;
+                const rimRight = h.rimX + 18;
+                ctx.fillStyle = h.swish > 0 ? '#4ade80' : '#f97316';
+                ctx.fillRect(rimLeft, h.y, 36, 6);
+
+                ctx.strokeStyle = h.swish > 0 ? '#bbf7d0' : '#f8fafc';
+                ctx.lineWidth = 1.6;
+                const netH = 26;
+                const sway = h.swish > 0 ? Math.sin(frameCount * 0.6) * 5 : 0;
+                ctx.beginPath();
+                for (let n = 0; n <= 4; n++) {
+                    const topX = rimLeft + 3 + n * 7.5;
+                    const botX = rimLeft + 9 + n * 4.5 + sway;
+                    ctx.moveTo(topX, h.y + 6);
+                    ctx.lineTo(botX, h.y + 6 + netH);
+                }
+                ctx.moveTo(rimLeft + 5, h.y + 15);
+                ctx.lineTo(rimRight - 5 + sway * 0.5, h.y + 15);
+                ctx.moveTo(rimLeft + 7, h.y + 23);
+                ctx.lineTo(rimRight - 7 + sway * 0.8, h.y + 23);
+                ctx.stroke();
+            });
+        }
+
+        function drawPlayer(p) {
+            const c = CHARACTERS[p.charId];
+            const cx = p.x + p.w / 2;
+
+            const distFromFloor = Math.max(0, FLOOR - (p.y + p.h));
+            const shadowScale = Math.max(0.35, 1 - distFromFloor / 260);
+            ctx.save();
+            ctx.fillStyle = `rgba(0,0,0,${0.42 * shadowScale})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, FLOOR + 2, (p.w * 0.62) * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (p.isDunking && p.dunkTrail && p.dunkTrail.length > 0) {
+                p.dunkTrail.forEach((tr, idx) => {
+                    const alpha = ((idx + 1) / (p.dunkTrail.length + 1)) * 0.28;
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = idx % 2 === 0 ? '#38bdf8' : '#facc15';
+                    ctx.beginPath();
+                    ctx.ellipse(tr.x + tr.w / 2, tr.y + tr.h * 0.45, tr.w * 0.45, tr.h * 0.35, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+            }
+
+            const torsoH = Math.max(26, p.h - 40);
+            const torsoTop = p.y + 18;
+            const hipY = torsoTop + torsoH;
+            const shoulderW = p.w * 0.56;
+            const waistW = p.w * 0.38;
+
+            ctx.fillStyle = c.skin;
+            ctx.fillRect(cx - 4, p.y + 14, 8, 8);
+
+            const jGrad = ctx.createLinearGradient(cx - shoulderW, torsoTop, cx + shoulderW, hipY);
+            jGrad.addColorStop(0, c.color);
+            jGrad.addColorStop(0.6, c.color);
+            jGrad.addColorStop(1, 'rgba(0,0,0,0.52)');
+            ctx.fillStyle = jGrad;
+            ctx.beginPath();
+            ctx.moveTo(cx - shoulderW, torsoTop + 3);
+            ctx.quadraticCurveTo(cx, torsoTop - 2, cx + shoulderW, torsoTop + 3);
+            ctx.lineTo(cx + waistW, hipY - 8);
+            ctx.lineTo(cx - waistW, hipY - 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.beginPath();
+            ctx.moveTo(cx - shoulderW + 2, torsoTop + 4);
+            ctx.lineTo(cx - shoulderW + 8, torsoTop + 4);
+            ctx.lineTo(cx - waistW + 4, hipY - 12);
+            ctx.lineTo(cx - waistW + 1, hipY - 12);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 7, torsoTop + 1);
+            ctx.lineTo(cx, torsoTop + 9);
+            ctx.lineTo(cx + 7, torsoTop + 1);
+            ctx.stroke();
+
+            if (p.charId === 'osman') {
+                // 49ers football jersey shoulder pads & gold stripes
+                ctx.fillStyle = '#b3995d';
+                ctx.fillRect(cx - shoulderW, torsoTop + 3, 7, 16);
+                ctx.fillRect(cx + shoulderW - 7, torsoTop + 3, 7, 16);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(cx - shoulderW + 1, torsoTop + 8, 5, 3);
+                ctx.fillRect(cx + shoulderW - 6, torsoTop + 8, 5, 3);
+            }
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(cx - waistW, hipY - 9);
+            ctx.lineTo(cx + waistW, hipY - 9);
+            ctx.lineTo(cx + waistW + 3, hipY + 4);
+            ctx.lineTo(cx - waistW - 3, hipY + 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(250,204,21,0.85)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - waistW, hipY - 9);
+            ctx.lineTo(cx + waistW, hipY - 9);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.font = 'bold 10px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(c.name[0], cx + 1, torsoTop + 25);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(c.name[0], cx, torsoTop + 24);
+
+            const isMoving = Math.abs(p.vx) > 0.3 && p.onGround;
+            const stride = isMoving ? Math.sin(frameCount * 0.42) * 8 : 0;
+            const legBaseY = p.y + p.h;
+            const leftHipX = cx - p.w * 0.22;
+            const rightHipX = cx + p.w * 0.22;
+
+            const drawLeg = (hx, swing, kickY) => {
+                const kneeX = hx + (p.isDunking ? -p.facing * 9 : swing * 0.5);
+                const kneeY = hipY + (legBaseY - hipY) * 0.48 - kickY * 0.5;
+                const footX = hx + (p.isDunking ? -p.facing * 15 : swing);
+                const footY = legBaseY - kickY;
+
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 10;
+                ctx.beginPath();
+                ctx.moveTo(hx, hipY - 1);
+                ctx.lineTo(kneeX, kneeY);
+                ctx.lineTo(footX, footY - 4);
+                ctx.stroke();
+
+                ctx.strokeStyle = c.skin;
+                ctx.lineWidth = 6.5;
+                ctx.beginPath();
+                ctx.moveTo(hx, hipY - 1);
+                ctx.lineTo(kneeX, kneeY);
+                ctx.lineTo(footX, footY - 4);
+                ctx.stroke();
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(footX - 3.5, footY - 10, 7, 6);
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.roundRect(footX - 6, footY - 5, 14, 7, 3);
+                ctx.fill();
+                ctx.fillStyle = p.isDunking ? '#facc15' : c.color;
+                ctx.fillRect(footX - 4.5, footY - 3.5, 11, 3.5);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(footX - 5, footY - 1, 12, 2);
+            };
+
+            const kickLeft = p.isDunking ? 14 : (!p.onGround ? 6 : 0);
+            const kickRight = p.isDunking ? 5 : (!p.onGround ? 2 : 0);
+            drawLeg(leftHipX, stride, kickLeft);
+            drawLeg(rightHipX, -stride, kickRight);
+
+            const drawArm = (sx, sy, ex, ey) => {
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 8.5;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(ex, ey);
+                ctx.stroke();
+                ctx.strokeStyle = c.skin;
+                ctx.lineWidth = 5.5;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(ex, ey);
+                ctx.stroke();
+            };
+            const shY = torsoTop + 5;
+            if (p.isDunking) {
+                const hoop = targetHoop(p);
+                const dunkProg = Math.min(1, p.meter / 0.80);
+                const handX = cx + p.facing * (18 + dunkProg * (Math.abs(hoop.rimX - cx) - 18));
+                const handY = (p.y - 8) + ((hoop.rimY - 4) - (p.y - 8)) * dunkProg;
+                drawArm(cx + p.facing * (shoulderW - 2), shY, handX, handY);
+                drawArm(cx - p.facing * (shoulderW - 2), shY, cx - p.facing * (shoulderW + 6), shY + 14);
+            } else if (p.isShooting) {
+                drawArm(cx + p.facing * (shoulderW - 2), shY, cx + p.facing * 8, p.y - 6);
+                drawArm(cx - p.facing * (shoulderW - 2), shY, cx + p.facing * 4, p.y - 4);
+            } else if (p.blockTimer > 0) {
+                drawArm(cx + p.facing * (shoulderW - 2), shY, cx + p.facing * 26, p.y - 16);
+                drawArm(cx - p.facing * (shoulderW - 2), shY, cx - p.facing * (shoulderW + 8), shY + 10);
+            } else {
+                const armSwing = isMoving ? -stride * 0.6 : 0;
+                drawArm(cx - shoulderW + 2, shY, cx - shoulderW - 2 + armSwing, hipY - 6);
+                drawArm(cx + shoulderW - 2, shY, cx + shoulderW + 2 - armSwing, hipY - 6);
+            }
+
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(cx, p.y + 10, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = c.skin;
+            ctx.beginPath();
+            ctx.arc(cx, p.y + 10, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (p.charId === 'elijah') {
+                ctx.fillStyle = '#111';
+                ctx.beginPath();
+                ctx.arc(cx, p.y + 7, 11, Math.PI, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(cx - 10, p.y + 4, 20, 3);
+            } else if (p.charId === 'damien') {
+                ctx.fillStyle = '#ea580c';
+                ctx.beginPath();
+                ctx.arc(cx, p.y + 7, 11, Math.PI, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = '#111';
+                ctx.beginPath();
+                ctx.arc(cx, p.y + 7, 11, Math.PI, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const eyeY = p.y + 11;
+            [-4.5, 4.5].forEach(ox => {
+                const ex = cx + ox;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(ex, eyeY, 4.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                const angle = Math.atan2(ball.y - eyeY, ball.x - ex);
+                const px = ex + Math.cos(angle) * 2.1;
+                const py = eyeY + Math.sin(angle) * 2.1;
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            if (p.isShooting || p.isDunking) {
+                const r = 34;
+                const arcCx = cx;
+                const arcCy = p.isDunking ? Math.max(46, p.y - 10) : p.y - 4;
+                const startAng = Math.PI * 1.1;
+                const endAng = Math.PI * 1.9;
+                const span = endAng - startAng;
+                const contest = getShotContest(p);
+                const baseGw = p.isDunking ? (p.charId === 'elijah' ? 0.08 : 0.22) : (isThreePoint(p) ? c.green3 : c.greenMid);
+                const gw = Math.max(0.03, baseGw * contest.mult);
+                const gStart = startAng + span * (0.80 - gw / 2);
+                const gEnd = startAng + span * (0.80 + gw / 2);
+                const curAng = startAng + span * p.meter;
+
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)';
+                ctx.lineWidth = 11;
+                ctx.beginPath();
+                ctx.arc(arcCx, arcCy, r, startAng, endAng);
+                ctx.stroke();
+
+                ctx.shadowColor = '#22c55e';
+                ctx.shadowBlur = 10;
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.arc(arcCx, arcCy, r, gStart, gEnd);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                const inGreen = Math.abs(p.meter - 0.80) <= gw / 2;
+                ctx.fillStyle = inGreen ? '#4ade80' : '#facc15';
+                ctx.beginPath();
+                ctx.arc(arcCx + Math.cos(curAng) * r, arcCy + Math.sin(curAng) * r, inGreen ? 6.5 : 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                if (p.isDunking) {
+                    ctx.fillStyle = inGreen ? '#4ade80' : '#38bdf8';
+                    ctx.font = 'bold 7px "Press Start 2P", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(inGreen ? 'SLAM!' : 'RELEASE', arcCx, arcCy - r - 9);
+                }
+                ctx.restore();
+            }
+
+            if (p.trashTimer > 0 && p.trashText && !p.isShooting && !p.isDunking) {
+                ctx.font = 'bold 11px "Press Start 2P", monospace';
+                const tw = ctx.measureText(p.trashText).width + 20;
+                const bx = Math.max(10, Math.min(W - tw - 10, cx - tw / 2));
+                const by = Math.max(12, p.y - 84);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(bx, by, tw, 28);
+                ctx.strokeStyle = '#0ea5e9';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(bx, by, tw, 28);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(p.trashText, bx + tw / 2, by + 19);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            drawCourt();
+
+            const hypeAmp = crowdHype > 0 ? 7 : 2;
+            const hypeSpd = crowdHype > 0 ? 0.35 : 0.08;
+            crowd.forEach(fan => {
+                const bounce = Math.abs(Math.sin(frameCount * hypeSpd + fan.phase)) * hypeAmp;
+                const fx = fan.x;
+                const fy = fan.y - bounce;
+                ctx.fillStyle = fan.color;
+                ctx.fillRect(fx - 7, fy, 14, 18);
+                ctx.fillStyle = fan.skin;
+                ctx.beginPath();
+                ctx.arc(fx, fy - 5, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            drawPlayer(p1);
+            drawPlayer(p2);
+
+            ctx.save();
+            ctx.translate(ball.x, ball.y);
+            ctx.rotate(ball.spin);
+            const bGrad = ctx.createRadialGradient(-3, -4, 1, 0, 0, ball.r);
+            bGrad.addColorStop(0, '#fdba74');
+            bGrad.addColorStop(0.55, '#f97316');
+            bGrad.addColorStop(1, '#7c2d12');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-ball.r, 0);
+            ctx.lineTo(ball.r, 0);
+            ctx.moveTo(0, -ball.r);
+            ctx.lineTo(0, ball.r);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(0, 0, ball.r * 0.52, ball.r, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            if (ball.dropped) {
+                hoops.forEach(h => {
+                    const rimLeft = h.rimX - 18;
+                    const rimRight = h.rimX + 18;
+                    ctx.fillStyle = h.swish > 0 ? '#4ade80' : '#f97316';
+                    ctx.fillRect(rimLeft, h.y, 36, 6);
+                    ctx.strokeStyle = h.swish > 0 ? '#bbf7d0' : '#f8fafc';
+                    ctx.lineWidth = 1.6;
+                    const netH = 26;
+                    const sway = h.swish > 0 ? Math.sin(frameCount * 0.6) * 5 : 0;
+                    ctx.beginPath();
+                    for (let n = 0; n <= 4; n++) {
+                        const topX = rimLeft + 3 + n * 7.5;
+                        const botX = rimLeft + 9 + n * 4.5 + sway;
+                        ctx.moveTo(topX, h.y + 6);
+                        ctx.lineTo(botX, h.y + 6 + netH);
+                    }
+                    ctx.moveTo(rimLeft + 5, h.y + 15);
+                    ctx.lineTo(rimRight - 5 + sway * 0.5, h.y + 15);
+                    ctx.moveTo(rimLeft + 7, h.y + 23);
+                    ctx.lineTo(rimRight - 7 + sway * 0.8, h.y + 23);
+                    ctx.stroke();
+                });
+            }
+
+            popups.forEach(pp => {
+                ctx.font = 'bold 10px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(pp.text, pp.x + 2, pp.y + 2);
+                ctx.fillStyle = pp.color;
+                ctx.fillText(pp.text, pp.x, pp.y);
+            });
+
+            particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+            });
+
+            if (screenFlash > 0) {
+                ctx.fillStyle = `rgba(250, 204, 21, ${(screenFlash / 14) * 0.22})`;
+                ctx.fillRect(0, 0, W, H);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('keydown', e => { keys[e.code] = true; });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        document.getElementById('btn1vCPU').addEventListener('click', () => {
+            isVsCPU = true;
+            document.getElementById('p2Label').textContent = 'CPU';
+            titleOverlay.classList.remove('visible');
+            renderCharSelect();
+            charOverlay.classList.add('visible');
+        });
+        document.getElementById('btn1v1').addEventListener('click', () => {
+            isVsCPU = false;
+            document.getElementById('p2Label').textContent = 'P2';
+            titleOverlay.classList.remove('visible');
+            renderCharSelect();
+            charOverlay.classList.add('visible');
+        });
+        document.getElementById('btnShop').addEventListener('click', () => {
+            titleOverlay.classList.remove('visible');
+            renderShop();
+            shopOverlay.classList.add('visible');
+        });
+        document.getElementById('closeShopBtn').addEventListener('click', () => {
+            shopOverlay.classList.remove('visible');
+            titleOverlay.classList.add('visible');
+        });
+        document.getElementById('charBackBtn').addEventListener('click', () => {
+            charOverlay.classList.remove('visible');
+            titleOverlay.classList.add('visible');
+        });
+        document.getElementById('playBtn').addEventListener('click', startMatch);
+        document.getElementById('rematchBtn').addEventListener('click', startMatch);
+        document.getElementById('menuBtn').addEventListener('click', () => {
+            gameOverOverlay.classList.remove('visible');
+            titleOverlay.classList.add('visible');
+        });
+        document.getElementById('inGameMenuBtn').addEventListener('click', () => {
+            gameRunning = false;
+            checkUpState = null;
+            statusBanner.textContent = '';
+            gameOverOverlay.classList.remove('visible');
+            charOverlay.classList.remove('visible');
+            shopOverlay.classList.remove('visible');
+            titleOverlay.classList.add('visible');
+        });
+
+        const redeemCode = () => {
+            const input = document.getElementById('cheatCodeInput');
+            const msg = document.getElementById('cheatCodeMsg');
+            if (input.value.trim() === '1424') {
+                unlockedChars = Object.keys(CHARACTERS);
+                Object.values(CHARACTERS).forEach(c => c.unlocked = true);
+                saveProgress();
+                renderShop();
+                renderCharSelect();
+                input.value = '';
+                msg.style.color = '#4ade80';
+                msg.textContent = 'ALL CHARACTERS UNLOCKED!';
+            } else {
+                msg.style.color = '#ef4444';
+                msg.textContent = 'INVALID CODE';
+            }
+            setTimeout(() => msg.textContent = '', 2500);
+        };
+        document.getElementById('cheatCodeBtn').addEventListener('click', redeemCode);
+        document.getElementById('cheatCodeInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') redeemCode();
+        });
+
+        window.onload = function() {
+            renderCharSelect();
+            loop();
+        };
+    })();
+    </script>
+</body>
+</html>
