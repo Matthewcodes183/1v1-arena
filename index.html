@@ -299,7 +299,7 @@
         <div id="hud">
             <div id="p1ScoreHud">P1: 0</div>
             <div style="display:flex; align-items:center; gap:10px;">
-                <div style="text-align:center;line-height:1.5"><div style="color:#facc15;">FIRST TO 11</div><div id="courtLabel" style="font-size:7px;color:#fef08a;">ROUND 1 · HARDWOOD ARENA</div></div>
+                <div style="text-align:center;line-height:1.5"><div style="color:#facc15;">FIRST TO 21</div><div id="courtLabel" style="font-size:7px;color:#fef08a;">ROUND 1 · HARDWOOD ARENA</div></div>
                 <button id="inGameMenuBtn" style="pointer-events:auto; font-size:7px; padding:5px 8px; background:#334155; color:#fff; border:2px solid #94a3b8;">MENU</button>
             </div>
             <div id="p2ScoreHud">P2: 0</div>
@@ -310,7 +310,7 @@
         <div id="titleOverlay" class="overlay visible">
             <div class="title-badge">ARCADE BASKETBALL</div>
             <h1>1V1 ARENA</h1>
-            <div class="title-sub">FIRST TO 11 &bull; MAKE IT TAKE IT</div>
+            <div class="title-sub">FIRST TO 21 &bull; MAKE IT TAKE IT</div>
             <div class="btn-row" style="margin-top:6px;">
                 <button id="btn1vCPU" class="main-btn">1vCPU</button>
                 <button id="btn1v1" class="main-btn" style="background:linear-gradient(180deg,#8b5cf6 0%,#5b21b6 100%); border-color:#ddd6fe; box-shadow:0 5px 0 #4c1d95, 0 0 20px rgba(139,92,246,0.45);">1v1 LOCAL</button>
@@ -376,7 +376,7 @@
         const ctx = canvas.getContext('2d');
         const W = 960, H = 540, FLOOR = 470;
         const GRAVITY = 0.55;
-        const WIN_SCORE = 11;
+        const WIN_SCORE = 21;
 
         const CHARACTERS = {
             ace:    { id:'ace', name:'ACE', tag:'ALL-AROUND', w:30, h:70, speed:8.0, jump:-12.2, green3:0.16, greenMid:0.20, rarity:'common', price:0, unlocked:true, color:'#2563eb', skin:'#f1c27d', desc:'FAST • BALANCED 3PT & MID' },
@@ -1260,7 +1260,7 @@
             ctx.font = 'bold 8px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
             const scrollX = (frameCount * 1.4) % (W + 300) - 150;
-            ctx.fillText('★ RETRO 1V1 ARENA ★ MAKE IT TAKE IT ★ FIRST TO 11 ★', scrollX, 239);
+            ctx.fillText('★ RETRO 1V1 ARENA ★ MAKE IT TAKE IT ★ FIRST TO 21 ★', scrollX, 239);
             const floorGrad = ctx.createLinearGradient(0, FLOOR, 0, H);
             floorGrad.addColorStop(0, theme.floor[0]);
             floorGrad.addColorStop(0.35, theme.floor[1]);
