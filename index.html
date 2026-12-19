@@ -285,6 +285,11 @@
         .char-desc{font-size:clamp(7px,.95vw,11px)}
         .shop-item{border-radius:4px;background:#131c31}
         @media(max-width:650px){body{padding:5px}#gameWrapper{width:100%;border-width:2px}.overlay{gap:6px;padding:8px}#titleOverlay button{min-width:96px;padding:8px}.char-panel{min-width:140px;padding:5px;gap:3px}.char-panels{gap:5px}.char-card{min-height:30px;padding:2px;font-size:5px}.mini-jersey{width:14px;height:15px}.char-desc{font-size:6px}.shop-item{width:105px}#hud{left:5px;right:5px;top:4px}#p1ScoreHud,#p2ScoreHud{min-width:56px;padding:3px;gap:3px}#statusBanner{top:40px}}
+            .player-portrait{display:block;width:40px;height:40px;image-rendering:pixelated;border:2px solid #486f8c;background:#10263b}
+        .shop-item .player-portrait{width:54px;height:54px}
+        .char-card.locked{opacity:.62;filter:none}
+        .char-card.locked .player-portrait{opacity:.65}
+        @media(max-width:650px){.player-portrait{width:22px;height:22px}.shop-item .player-portrait{width:32px;height:32px}}
     </style>
 </head>
 <body>
@@ -294,7 +299,7 @@
         <div id="hud">
             <div id="p1ScoreHud">P1: 0</div>
             <div style="display:flex; align-items:center; gap:10px;">
-                <div style="color:#facc15;">FIRST TO 11</div>
+                <div style="text-align:center;line-height:1.5"><div style="color:#facc15;">FIRST TO 11</div><div id="courtLabel" style="font-size:7px;color:#fef08a;">ROUND 1 · HARDWOOD ARENA</div></div>
                 <button id="inGameMenuBtn" style="pointer-events:auto; font-size:7px; padding:5px 8px; background:#334155; color:#fff; border:2px solid #94a3b8;">MENU</button>
             </div>
             <div id="p2ScoreHud">P2: 0</div>
@@ -414,6 +419,38 @@
         let cpuAim = 0.8;
         let selected = { p1: 'ace', p2: 'ace' };
         let score1 = 0, score2 = 0;
+        const COURTS = [
+            {name:'HARDWOOD ARENA', hint:'CLASSIC BASKETBALL', bg:['#071326','#132c49','#34334e'], floor:['#f6c487','#c5844c','#754429'], accent:'#fef08a'},
+            {name:'ICE ARENA', hint:'SLIPPERY FLOOR — PLAN YOUR STOP!', bg:['#061c36','#185475','#94d8ef'], floor:['#e8fcff','#70c5e5','#235779'], accent:'#e5fbff'},
+            {name:'LAVA ARENA', hint:'JUMP OVER FLAMES — TOUCH = TURNOVER!', bg:['#1c0a16','#641b16','#c14919'], floor:['#4d2529','#2b171c','#160d18'], accent:'#ffb43c'}
+        ];
+        let courtIndex=0, round=1, matchCount=0, lavaTick=0;
+        const lavaLanes=[245, 480, 715, 325, 635];
+        const FIRE_WIDTH=30, FIRE_HEIGHT=32;
+        function lavaWall() {
+            const cycle=Math.floor(lavaTick/240), t=lavaTick%240;
+            return {x:lavaLanes[cycle%lavaLanes.length], active:t>=90&&t<170, warning:t>=30&&t<90, t};
+        }
+        function setCourt(index) {
+            courtIndex=index%COURTS.length; lavaTick=0;
+            const label=document.getElementById('courtLabel');
+            label.textContent='ROUND '+round+' · '+COURTS[courtIndex].name;
+            label.style.color=COURTS[courtIndex].accent;
+        }
+        function fireHits(p, wall) {
+            return wall.active && p.x+p.w > wall.x-FIRE_WIDTH/2 &&
+                p.x < wall.x+FIRE_WIDTH/2 && p.y+p.h > FLOOR-FIRE_HEIGHT;
+        }
+        function fireTurnover(p) {
+            const next=p===p1?p2:p1;
+            screenFlash=12;
+            const x=p.x+p.w/2;
+            for(let i=0;i<24;i++) particles.push({x,y:FLOOR-10,vx:(Math.random()-.5)*7,vy:-2-Math.random()*6,color:i%2?'#ffb43c':'#ef4444',size:4,life:30});
+            lavaTick=0;
+            prepareCheckUp(next);
+            popups.push({x:W/2,y:FLOOR-115,text:'FIRE TURNOVER! '+(next.isP1?'P1':isVsCPU?'CPU':'P2')+' BALL',color:'#ffb43c',life:100});
+            showStatus('FIRE TURNOVER! '+(next.isP1?'P1 PRESS [1]':isVsCPU?'CPU':'P2 PRESS [0]')+' TO CHECK UP',0);
+        }
         const keys = {};
         const popups = [];
         const particles = [];
@@ -483,11 +520,12 @@
                 div.className = `shop-item ${c.rarity}`;
                 div.innerHTML = `
                     <div style="font-size:6.5px; color:${RARITY_COLORS[c.rarity]}; letter-spacing:1px;">${c.rarity.toUpperCase()}</div>
-                    <div class="mini-jersey" style="background:${c.color}; width:26px; height:28px; font-size:9px;">${c.name[0]}</div>
+                    <div class="portrait-slot"></div>
                     <div style="font-size:9px; color:#fff;">${c.name}</div>
                     <div style="font-size:5.5px; color:#94a3b8; text-align:center; line-height:1.4; min-height:22px;">${c.desc}</div>
                     <button class="buy-btn" ${c.unlocked ? 'disabled' : ''}>${c.unlocked ? 'OWNED' : 'BUY ' + c.price}</button>
                 `;
+                div.querySelector('.portrait-slot').appendChild(makePortrait(c));
                 const btn = div.querySelector('button');
                 if (!c.unlocked) {
                     btn.addEventListener('click', () => {
@@ -516,7 +554,8 @@
                     const btn = document.createElement('button');
                     btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!c.unlocked ? 'locked' : ''}`;
                     btn.style.borderBottom = `3px solid ${RARITY_COLORS[c.rarity]}`;
-                    btn.innerHTML = `<div class="mini-jersey" style="background:${c.color};">${c.unlocked ? c.name[0] : '🔒'}</div><span>${c.name}</span><span style="color:${RARITY_COLORS[c.rarity]}; font-size:5px;">${c.unlocked ? c.tag : 'LOCKED'}</span>`;
+                    btn.innerHTML = `<div class="portrait-slot"></div><span>${c.name}</span><span style="color:${RARITY_COLORS[c.rarity]}; font-size:5px;">${c.unlocked ? c.tag : 'LOCKED'}</span>`;
+                    btn.querySelector('.portrait-slot').appendChild(makePortrait(c));
                     btn.addEventListener('click', () => {
                         if (!c.unlocked) return;
                         selected[pk] = c.id;
@@ -530,7 +569,7 @@
         }
 
         function startMatch() {
-            score1 = 0; score2 = 0; gameOver = false; gameRunning = true;
+            score1 = 0; score2 = 0; gameOver = false; gameRunning = true; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
             popups.length = 0; particles.length = 0;
             Object.keys(keys).forEach(k => keys[k] = false);
@@ -540,7 +579,7 @@
             updateHud();
             charOverlay.classList.remove('visible');
             gameOverOverlay.classList.remove('visible');
-            showStatus('TIP OFF!', 1000);
+            showStatus(COURTS[courtIndex].name+' — '+COURTS[courtIndex].hint, 2200);
         }
 
         function giveBall(p) {
@@ -738,12 +777,14 @@
             if (!p.isShooting && !p.isDunking) {
                 const moveBoost = 1.35;
                 const desired = ((moveRight ? c.speed : 0) - (moveLeft ? c.speed : 0)) * moveBoost;
-                p.vx += (desired - p.vx) * (p.onGround ? .38 : .16);
+                const ice=courtIndex===1;
+                const traction=ice ? (p.onGround ? (desired===0?.085:.19) : .12) : (p.onGround?.38:.16);
+                p.vx += (desired - p.vx) * traction;
                 if (Math.abs(p.vx) < .08) p.vx = 0;
                 if (p.vx > 0) p.facing = 1;
                 if (p.vx < 0) p.facing = -1;
             } else {
-                p.vx *= 0.85;
+                p.vx *= courtIndex===1 ? .96 : .85;
             }
 
             if (wantJump && !p.jumpHeld && p.onGround && !p.isShooting && !p.isDunking) {
@@ -882,7 +923,7 @@
             hoops.forEach(h=>{if(h.swish>0)h.swish--;});
             if (resetDelay > 0) {
                 ball.y = Math.min(FLOOR-ball.r, ball.y+ball.vy); ball.vy += .48;
-                if (--resetDelay === 0 && pendingScorer){prepareCheckUp(pendingScorer); pendingScorer=null;}
+                if (--resetDelay === 0 && pendingScorer){round++;setCourt(courtIndex+1);prepareCheckUp(pendingScorer); pendingScorer=null;}
                 return;
             }
             if (checkUpState) {
@@ -911,7 +952,7 @@
                             showStatus(other.isP1 ? 'P1 PRESS [1] TO CHECK BACK' : (isVsCPU ? 'CPU CHECKING BACK...' : 'P2 PRESS [0] TO CHECK BACK'), 0);
                         } else {
                             checkUpState = null;
-                            showStatus('PLAY!', 700);
+                            showStatus(COURTS[courtIndex].name+' · '+COURTS[courtIndex].hint, 1800);
                         }
                     }
                     return;
@@ -934,6 +975,7 @@
                 }
                 return;
             }
+            if(courtIndex===2) lavaTick++;
             updatePlayer(p1, keys['KeyA'], keys['KeyD'], keys['KeyW'], keys['KeyF']);
 
             if (isVsCPU) {
@@ -941,12 +983,20 @@
                 const targetX = cpuHas ? 220 : ball.holder === p1 ? p1.x + 46 : ball.x - p2.w/2;
                 const left = p2.x > targetX + 15;
                 const right = p2.x < targetX - 15;
-                const jump = p2.onGround && (cpuHas ? Math.abs(p2.x - hoops[0].rimX)<190 && Math.random()<.035 : (ball.inFlight && Math.abs(ball.x-p2.x)<100 && ball.y<p2.y+20) || (p1.isShooting && Math.abs(p1.x-p2.x)<88 && Math.random()<.10));
+                const wall=lavaWall();
+                const avoidFire=courtIndex===2 && (wall.warning||wall.active) && Math.abs(p2.x+p2.w/2-wall.x)<90 && (wall.x-(p2.x+p2.w/2))*((left?-1:right?1:p2.vx))>=0;
+                const jump = p2.onGround && (avoidFire || (cpuHas ? Math.abs(p2.x - hoops[0].rimX)<190 && Math.random()<.035 : (ball.inFlight && Math.abs(ball.x-p2.x)<100 && ball.y<p2.y+20) || (p1.isShooting && Math.abs(p1.x-p2.x)<88 && Math.random()<.10)));
                 const charging = p2.isShooting || p2.isDunking;
                 const shoot = cpuHas && (charging ? p2.meter < cpuAim : Math.abs(p2.x - hoops[0].rimX)<270 && Math.random()<.065);
                 updatePlayer(p2, left, right, jump, shoot);
             } else {
                 updatePlayer(p2, keys['ArrowLeft'], keys['ArrowRight'], keys['ArrowUp'], keys['KeyL']);
+            }
+
+            if(courtIndex===2 && resetDelay===0 && !gameOver) {
+                const wall=lavaWall();
+                const hit=[ball.holder,p1,p2].find(p=>p && fireHits(p,wall));
+                if(hit){fireTurnover(hit);return;}
             }
 
             if (!p1.isDunking && !p2.isDunking && Math.abs((p1.y+p1.h)-(p2.y+p2.h))<32){
@@ -1098,9 +1148,10 @@
 
         function drawCourt() {
             const bg = ctx.createLinearGradient(0, 0, 0, FLOOR);
-            bg.addColorStop(0, '#071326');
-            bg.addColorStop(0.55, '#132c49');
-            bg.addColorStop(1, '#34334e');
+            const theme=COURTS[courtIndex];
+            bg.addColorStop(0, theme.bg[0]);
+            bg.addColorStop(0.55, theme.bg[1]);
+            bg.addColorStop(1, theme.bg[2]);
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, FLOOR);
 
@@ -1143,7 +1194,18 @@
                 ctx.fill();
             }
 
-            ctx.fillStyle = '#101e35';
+            if(courtIndex===1){
+                ctx.fillStyle='#c7f3ff';ctx.beginPath();ctx.moveTo(0,245);
+                for(let i=0;i<=8;i++){ctx.lineTo(i*120, i%2?130:190);ctx.lineTo(i*120+60,218);}
+                ctx.lineTo(W,245);ctx.closePath();ctx.fill();
+                for(let i=0;i<25;i++){const x=(i*137+frameCount*.45)%W,y=112+(i*53+frameCount*.6)%117;ctx.fillRect(x,y,3,3);}
+            }else if(courtIndex===2){
+                ctx.fillStyle='#2a111d';ctx.beginPath();ctx.moveTo(0,245);
+                for(let i=0;i<=8;i++){ctx.lineTo(i*120, i%2?132:199);ctx.lineTo(i*120+60,226);}
+                ctx.lineTo(W,245);ctx.closePath();ctx.fill();
+                for(let i=0;i<22;i++){const x=(i*151+frameCount*.2)%W,y=230-(i*47+frameCount*.8)%105;ctx.fillStyle=i%2?'#ffab4a':'#f75b2c';ctx.fillRect(x,y,3,4);}
+            }
+            ctx.fillStyle = courtIndex===1?'#183d55':courtIndex===2?'#361a23':'#101e35';
             ctx.fillRect(0, 246, W, FLOOR - 246);
             for(let row=0;row<3;row++){
                 const y=350+row*35;
@@ -1167,9 +1229,9 @@
             const scrollX = (frameCount * 1.4) % (W + 300) - 150;
             ctx.fillText('★ RETRO 1V1 ARENA ★ MAKE IT TAKE IT ★ FIRST TO 11 ★', scrollX, 239);
             const floorGrad = ctx.createLinearGradient(0, FLOOR, 0, H);
-            floorGrad.addColorStop(0, '#f6c487');
-            floorGrad.addColorStop(0.35, '#c5844c');
-            floorGrad.addColorStop(1, '#754429');
+            floorGrad.addColorStop(0, theme.floor[0]);
+            floorGrad.addColorStop(0.35, theme.floor[1]);
+            floorGrad.addColorStop(1, theme.floor[2]);
             ctx.fillStyle = floorGrad;
             ctx.fillRect(0, FLOOR, W, H - FLOOR);
 
@@ -1180,6 +1242,10 @@
             ctx.fillStyle = 'rgba(255,255,255,0.06)';
             for (let px = 0; px < W; px += 64) {
                 ctx.fillRect(px, FLOOR, 2, H - FLOOR);
+            }
+            if(courtIndex!==0){
+                ctx.strokeStyle=courtIndex===1?'#d4f9ff':'#f46f27';ctx.lineWidth=2;
+                for(let i=0;i<12;i++){const x=i*83+17;ctx.beginPath();ctx.moveTo(x,FLOOR+4);ctx.lineTo(x+25,FLOOR+22);ctx.lineTo(x+8,FLOOR+36);ctx.lineTo(x+32,FLOOR+64);ctx.stroke();}
             }
             ctx.fillStyle = 'rgba(29, 78, 216, 0.65)';
             ctx.fillRect(0, FLOOR, 175, H - FLOOR);
@@ -1211,7 +1277,7 @@
             ctx.textAlign = 'center';
             ctx.fillText('3PT', W / 2, FLOOR + 56);
             ctx.save();ctx.font='italic 900 22px Arial,sans-serif';ctx.fillStyle='#fff1c7';ctx.globalAlpha=.85;
-            ctx.fillText('1V1 ARENA',W/2,FLOOR+30);ctx.restore();
+            ctx.fillText(theme.name,W/2,FLOOR+30);ctx.restore();
 
             if (ball.holder && CHARACTERS[ball.holder.charId].canDunk) {
                 const holder = ball.holder;
@@ -1270,236 +1336,130 @@
             });
         }
 
+        // Original chunky pixel-art sprites, inspired by the arcade basketball genre.
+        // Every player keeps the original color palette and gameplay dimensions.
+        const pixel = (g,x,y,w,h,color) => {
+            g.fillStyle=color;g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,Math.max(2,Math.round(w/2)*2),Math.max(2,Math.round(h/2)*2));
+        };
+        function pixelLimb(g,points,width,color) {
+            // Pixel chains keep bent elbows and knees crisp at any canvas size.
+            for(let j=1;j<points.length;j++){
+                const [x0,y0]=points[j-1],[x1,y1]=points[j];
+                const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/2));
+                for(let i=0;i<=n;i++){
+                    const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;
+                    pixel(g,x-width/2-2,y-width/2-2,width+4,width+4,'#101320');
+                }
+            }
+            for(let j=1;j<points.length;j++){
+                const [x0,y0]=points[j-1],[x1,y1]=points[j];
+                const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))/2));
+                for(let i=0;i<=n;i++){
+                    const t=i/n;
+                    pixel(g,x0+(x1-x0)*t-width/2,y0+(y1-y0)*t-width/2,width,width,color);
+                }
+            }
+        }
+        function pixelHead(g,c,x,y,face,eyesX=0,eyesY=0){
+            g.save();g.translate(Math.round(x/2)*2,Math.round(y/2)*2);
+            // A stepped silhouette, extra-large face, and limited original character palette.
+            pixel(g,-12,-17,24,34,'#101320');
+            pixel(g,-16,-13,32,26,'#101320');
+            pixel(g,-10,-13,20,28,c.skin);
+            pixel(g,-14,-9,28,20,c.skin);
+            pixel(g,-12,10,24,4,c.skin);
+            pixel(g,-14,7,28,4,'#0002');
+            pixel(g,-13,-8,4,14,'#ffffff22');
+            pixel(g,10,-6,4,16,'#0003');
+            const hair=c.id==='damien'?'#ea580c':'#111111';
+            pixel(g,-12,-16,24,6,hair);
+            pixel(g,-14,-12,28,6,hair);
+            pixel(g,-14,-8,4,6,hair);
+            if(c.id==='elijah'){pixel(g,-14,-9,28,4,'#f8fafc');pixel(g,9,-9,4,4,'#cbd5e1');}
+            // Faces remain cartoon fictional and use the original skin tone.
+            for(const ex of [-7,5]){
+                pixel(g,ex-2,-4,8,2,'#101320');
+                pixel(g,ex-2,0,8,6,'#ffffff');
+                pixel(g,ex+Math.max(-1,Math.min(3,Math.round(eyesX/3))),1+Math.max(-1,Math.min(1,Math.round(eyesY/4))),4,4,'#101320');
+            }
+            pixel(g,face*2,6,4,4,'#0002');
+            pixel(g,-4,11,8,2,'#573329');
+            if(face>0)pixel(g,0,10,4,2,'#f9e6d2');
+            g.restore();
+        }
+        function paintPortrait(c,g){
+            g.clearRect(0,0,48,48);
+            pixel(g,2,2,44,44,'#12263c');
+            pixel(g,5,5,38,38,'#1b3650');
+            pixel(g,4,35,40,11,'#101320');
+            pixel(g,7,36,34,10,c.color);
+            pixel(g,21,32,6,8,c.skin);
+            pixel(g,8,36,5,3,'#f5c660');
+            pixel(g,35,36,5,3,'#f5c660');
+            pixelHead(g,c,24,21,1,2,0);
+        }
+        function makePortrait(c){
+            const canvas=document.createElement('canvas');
+            canvas.width=48;canvas.height=48;canvas.className='player-portrait';
+            canvas.setAttribute('aria-hidden','true');
+            paintPortrait(c,canvas.getContext('2d'));return canvas;
+        }
         function drawPlayer(p) {
-            const c = CHARACTERS[p.charId];
-            const cx = p.x + p.w / 2;
-
-            const distFromFloor = Math.max(0, FLOOR - (p.y + p.h));
-            const shadowScale = Math.max(0.35, 1 - distFromFloor / 260);
+            const c=CHARACTERS[p.charId],cx=p.x+p.w/2;
+            const face=p.facing||1;
+            // Keep the collision box aligned with feet; big heads and poses are visual only.
+            const foot=p.y+p.h, hip=foot-Math.max(21,p.h*.27),shoulder=p.y+Math.max(20,p.h*.29);
+            const shoulderWidth=Math.max(13,p.w*.49),waist=Math.max(10,p.w*.38);
+            const air=!p.onGround, run=p.onGround&&Math.abs(p.vx)>.4;
+            const stride=run?Math.sin(frameCount*.39)*11:0;
+            const lean=run?face*4:0;const bx=cx+lean;
             ctx.save();
-            ctx.fillStyle = `rgba(0,0,0,${0.42 * shadowScale})`;
-            ctx.beginPath();
-            ctx.ellipse(cx, FLOOR + 2, (p.w * 0.62) * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
-            ctx.fill();
+            const shScale=Math.max(.4,1-(FLOOR-foot)/280);
+            ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(cx,FLOOR+3,p.w*.72*shScale,6*shScale,0,0,Math.PI*2);ctx.fill();
+            if(p.isDunking&&p.dunkTrail){p.dunkTrail.forEach((tr,i)=>{ctx.globalAlpha=(i+1)*.045;pixel(ctx,tr.x,tr.y+8,tr.w,tr.h*.65,'#f8b43d');});ctx.globalAlpha=1;}
+            // Rear and front legs: intentionally distinct animated poses.
+            for(const side of [-1,1]){
+                const hx=cx+side*waist*.56;
+                const offset=side*stride;
+                const kick=p.isDunking?(side===1?17:8):air?(side===1?8:3):0;
+                const shoeX=hx+offset+(p.isDunking?-face*12:0),shoeY=foot-kick;
+                const kneeX=hx+offset*.48+(air?face*4:0),kneeY=(hip+shoeY)*.5;
+                pixelLimb(ctx,[[hx,hip],[kneeX,kneeY],[shoeX,shoeY-6]],8,c.skin);
+                pixel(ctx,shoeX-5,shoeY-10,10,6,'#e8edf4');
+                pixel(ctx,shoeX-8+(face<0?-4:0),shoeY-5,18,7,'#101320');
+                pixel(ctx,shoeX-6+(face<0?-4:0),shoeY-5,14,4,c.color);
+                pixel(ctx,shoeX-7+(face<0?-4:0),shoeY+1,16,2,'#f8fafc');
+            }
+            // Uniform, with a broad chunky silhouette and jersey shading.
+            pixel(ctx,bx-waist-3,hip-6,waist*2+6,13,'#101320');
+            pixel(ctx,bx-waist,hip-5,waist*2,10,c.color);
+            pixel(ctx,bx-waist,hip+2,waist*2,3,'#0005');
+            pixel(ctx,bx-waist+2,hip+3,3,3,'#f5c660');
+            pixel(ctx,bx+waist-5,hip+3,3,3,'#f5c660');
+            pixel(ctx,bx-shoulderWidth-2,shoulder-2,shoulderWidth*2+4,Math.max(12,hip-shoulder-1),'#101320');
+            pixel(ctx,bx-shoulderWidth,shoulder,shoulderWidth*2,Math.max(10,hip-shoulder-7),c.color);
+            pixel(ctx,bx-waist,hip-11,waist*2,7,c.color);
+            pixel(ctx,bx-shoulderWidth+2,shoulder+2,4,Math.max(5,hip-shoulder-10),'#ffffff29');
+            pixel(ctx,bx+shoulderWidth-5,shoulder+2,4,Math.max(5,hip-shoulder-10),'#0004');
+            pixel(ctx,bx-5,shoulder,10,3,'#f5c660');
+            pixel(ctx,bx-2,shoulder+3,4,3,'#f5c660');
+            if(c.id==='osman'){pixel(ctx,bx-shoulderWidth,shoulder+2,6,9,'#b3995d');pixel(ctx,bx+shoulderWidth-6,shoulder+2,6,9,'#b3995d');pixel(ctx,bx-shoulderWidth+1,shoulder+4,4,2,'#ffffff');pixel(ctx,bx+shoulderWidth-5,shoulder+4,4,2,'#ffffff');}
+            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.fillText(c.name[0],bx,shoulder+15);
+            // Arms bend to match actual possession, shooting and blocking states.
+            for(const side of [-1,1]){
+                const sx=bx+side*shoulderWidth,sy=shoulder+5;
+                let handX=sx+side*3+side*stride*.5,handY=hip-5;
+                if(p.isDunking&&side===face){const h=targetHoop(p),prog=Math.min(1,p.meter/.8);handX=cx+face*(18+prog*(Math.abs(h.rimX-cx)-18));handY=(p.y-8)+((h.rimY-4)-(p.y-8))*prog;}
+                else if(p.isShooting){handX=cx+face*(side===face?9:2);handY=p.y-6;}
+                else if(p.blockTimer>0&&side===face){handX=cx+face*26;handY=p.y-16;}
+                else if(ball.holder===p&&side===face){handX=cx+face*(p.w/2+7);handY=p.y+p.h*.42;}
+                const ex=(sx+handX)/2+side*3,ey=(sy+handY)/2;
+                pixelLimb(ctx,[[sx,sy],[ex,ey],[handX,handY]],7,c.skin);
+                pixel(ctx,handX-4,handY-4,8,7,c.skin);
+            }
+            pixel(ctx,bx-5,shoulder-8,10,12,c.skin);
+            pixelHead(ctx,c,bx,p.y+10,face,ball.x-cx,ball.y-(p.y+10));
             ctx.restore();
-
-            if (p.isDunking && p.dunkTrail && p.dunkTrail.length > 0) {
-                p.dunkTrail.forEach((tr, idx) => {
-                    const alpha = ((idx + 1) / (p.dunkTrail.length + 1)) * 0.28;
-                    ctx.save();
-                    ctx.globalAlpha = alpha;
-                    ctx.fillStyle = idx % 2 === 0 ? '#38bdf8' : '#facc15';
-                    ctx.beginPath();
-                    ctx.ellipse(tr.x + tr.w / 2, tr.y + tr.h * 0.45, tr.w * 0.45, tr.h * 0.35, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                });
-            }
-
-            const torsoH = Math.max(26, p.h - 40);
-            const torsoTop = p.y + 18;
-            const hipY = torsoTop + torsoH;
-            const shoulderW = p.w * 0.56;
-            const waistW = p.w * 0.38;
-
-            ctx.fillStyle = c.skin;
-            ctx.fillRect(cx - 4, p.y + 14, 8, 8);
-
-            const jGrad = ctx.createLinearGradient(cx - shoulderW, torsoTop, cx + shoulderW, hipY);
-            jGrad.addColorStop(0, c.color);
-            jGrad.addColorStop(0.6, c.color);
-            jGrad.addColorStop(1, 'rgba(0,0,0,0.52)');
-            ctx.fillStyle = jGrad;
-            ctx.beginPath();
-            ctx.moveTo(cx - shoulderW, torsoTop + 3);
-            ctx.quadraticCurveTo(cx, torsoTop - 2, cx + shoulderW, torsoTop + 3);
-            ctx.lineTo(cx + waistW, hipY - 8);
-            ctx.lineTo(cx - waistW, hipY - 8);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            ctx.fillStyle = 'rgba(255,255,255,0.22)';
-            ctx.beginPath();
-            ctx.moveTo(cx - shoulderW + 2, torsoTop + 4);
-            ctx.lineTo(cx - shoulderW + 8, torsoTop + 4);
-            ctx.lineTo(cx - waistW + 4, hipY - 12);
-            ctx.lineTo(cx - waistW + 1, hipY - 12);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.strokeStyle = '#fde047';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(cx - 7, torsoTop + 1);
-            ctx.lineTo(cx, torsoTop + 9);
-            ctx.lineTo(cx + 7, torsoTop + 1);
-            ctx.stroke();
-
-            if (p.charId === 'osman') {
-                // 49ers football jersey shoulder pads & gold stripes
-                ctx.fillStyle = '#b3995d';
-                ctx.fillRect(cx - shoulderW, torsoTop + 3, 7, 16);
-                ctx.fillRect(cx + shoulderW - 7, torsoTop + 3, 7, 16);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(cx - shoulderW + 1, torsoTop + 8, 5, 3);
-                ctx.fillRect(cx + shoulderW - 6, torsoTop + 8, 5, 3);
-            }
-
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath();
-            ctx.moveTo(cx - waistW, hipY - 9);
-            ctx.lineTo(cx + waistW, hipY - 9);
-            ctx.lineTo(cx + waistW + 3, hipY + 4);
-            ctx.lineTo(cx - waistW - 3, hipY + 4);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(250,204,21,0.85)';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(cx - waistW, hipY - 9);
-            ctx.lineTo(cx + waistW, hipY - 9);
-            ctx.stroke();
-
-            ctx.fillStyle = 'rgba(0,0,0,0.6)';
-            ctx.font = 'bold 10px "Press Start 2P", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(c.name[0], cx + 1, torsoTop + 25);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(c.name[0], cx, torsoTop + 24);
-
-            const isMoving = Math.abs(p.vx) > 0.3 && p.onGround;
-            const stride = isMoving ? Math.sin(frameCount * 0.42) * 8 : 0;
-            const legBaseY = p.y + p.h;
-            const leftHipX = cx - p.w * 0.22;
-            const rightHipX = cx + p.w * 0.22;
-
-            const drawLeg = (hx, swing, kickY) => {
-                const kneeX = hx + (p.isDunking ? -p.facing * 9 : swing * 0.5);
-                const kneeY = hipY + (legBaseY - hipY) * 0.48 - kickY * 0.5;
-                const footX = hx + (p.isDunking ? -p.facing * 15 : swing);
-                const footY = legBaseY - kickY;
-
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.strokeStyle = '#000';
-                ctx.lineWidth = 10;
-                ctx.beginPath();
-                ctx.moveTo(hx, hipY - 1);
-                ctx.lineTo(kneeX, kneeY);
-                ctx.lineTo(footX, footY - 4);
-                ctx.stroke();
-
-                ctx.strokeStyle = c.skin;
-                ctx.lineWidth = 6.5;
-                ctx.beginPath();
-                ctx.moveTo(hx, hipY - 1);
-                ctx.lineTo(kneeX, kneeY);
-                ctx.lineTo(footX, footY - 4);
-                ctx.stroke();
-
-                ctx.fillStyle = '#f8fafc';
-                ctx.fillRect(footX - 3.5, footY - 10, 7, 6);
-                ctx.fillStyle = '#000';
-                ctx.beginPath();
-                ctx.roundRect(footX - 6, footY - 5, 14, 7, 3);
-                ctx.fill();
-                ctx.fillStyle = p.isDunking ? '#facc15' : c.color;
-                ctx.fillRect(footX - 4.5, footY - 3.5, 11, 3.5);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(footX - 5, footY - 1, 12, 2);
-            };
-
-            const kickLeft = p.isDunking ? 14 : (!p.onGround ? 6 : 0);
-            const kickRight = p.isDunking ? 5 : (!p.onGround ? 2 : 0);
-            drawLeg(leftHipX, stride, kickLeft);
-            drawLeg(rightHipX, -stride, kickRight);
-
-            const drawArm = (sx, sy, ex, ey) => {
-                ctx.lineCap = 'round';
-                ctx.strokeStyle = '#000';
-                ctx.lineWidth = 8.5;
-                ctx.beginPath();
-                ctx.moveTo(sx, sy);
-                ctx.lineTo(ex, ey);
-                ctx.stroke();
-                ctx.strokeStyle = c.skin;
-                ctx.lineWidth = 5.5;
-                ctx.beginPath();
-                ctx.moveTo(sx, sy);
-                ctx.lineTo(ex, ey);
-                ctx.stroke();
-            };
-            const shY = torsoTop + 5;
-            if (p.isDunking) {
-                const hoop = targetHoop(p);
-                const dunkProg = Math.min(1, p.meter / 0.80);
-                const handX = cx + p.facing * (18 + dunkProg * (Math.abs(hoop.rimX - cx) - 18));
-                const handY = (p.y - 8) + ((hoop.rimY - 4) - (p.y - 8)) * dunkProg;
-                drawArm(cx + p.facing * (shoulderW - 2), shY, handX, handY);
-                drawArm(cx - p.facing * (shoulderW - 2), shY, cx - p.facing * (shoulderW + 6), shY + 14);
-            } else if (p.isShooting) {
-                drawArm(cx + p.facing * (shoulderW - 2), shY, cx + p.facing * 8, p.y - 6);
-                drawArm(cx - p.facing * (shoulderW - 2), shY, cx + p.facing * 4, p.y - 4);
-            } else if (p.blockTimer > 0) {
-                drawArm(cx + p.facing * (shoulderW - 2), shY, cx + p.facing * 26, p.y - 16);
-                drawArm(cx - p.facing * (shoulderW - 2), shY, cx - p.facing * (shoulderW + 8), shY + 10);
-            } else {
-                const armSwing = isMoving ? -stride * 0.6 : 0;
-                drawArm(cx - shoulderW + 2, shY, cx - shoulderW - 2 + armSwing, hipY - 6);
-                drawArm(cx + shoulderW - 2, shY, cx + shoulderW + 2 - armSwing, hipY - 6);
-            }
-
-            ctx.fillStyle = '#000';
-            ctx.beginPath();
-            ctx.arc(cx, p.y + 10, 12, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = c.skin;
-            ctx.beginPath();
-            ctx.arc(cx, p.y + 10, 10, 0, Math.PI * 2);
-            ctx.fill();
-
-            if (p.charId === 'elijah') {
-                ctx.fillStyle = '#111';
-                ctx.beginPath();
-                ctx.arc(cx, p.y + 7, 11, Math.PI, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#fff';
-                ctx.fillRect(cx - 10, p.y + 4, 20, 3);
-            } else if (p.charId === 'damien') {
-                ctx.fillStyle = '#ea580c';
-                ctx.beginPath();
-                ctx.arc(cx, p.y + 7, 11, Math.PI, Math.PI * 2);
-                ctx.fill();
-            } else {
-                ctx.fillStyle = '#111';
-                ctx.beginPath();
-                ctx.arc(cx, p.y + 7, 11, Math.PI, Math.PI * 2);
-                ctx.fill();
-            }
-
-            const eyeY = p.y + 11;
-            [-4.5, 4.5].forEach(ox => {
-                const ex = cx + ox;
-                ctx.fillStyle = '#fff';
-                ctx.beginPath();
-                ctx.arc(ex, eyeY, 4.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = '#000';
-                ctx.lineWidth = 1;
-                ctx.stroke();
-
-                const angle = Math.atan2(ball.y - eyeY, ball.x - ex);
-                const px = ex + Math.cos(angle) * 2.1;
-                const py = eyeY + Math.sin(angle) * 2.1;
-                ctx.fillStyle = '#000';
-                ctx.beginPath();
-                ctx.arc(px, py, 2.0, 0, Math.PI * 2);
-                ctx.fill();
-            });
-
             if (p.isShooting || p.isDunking) {
                 const r = 34;
                 const arcCx = cx;
@@ -1564,6 +1524,32 @@
             }
         }
 
+        function drawLavaWall(){
+            if(courtIndex!==2 || !gameRunning || checkUpState || resetDelay) return;
+            const wall=lavaWall(), x=wall.x;
+            ctx.save();
+            ctx.fillStyle=wall.active?'#ff6c22':wall.warning?'#ffb43c':'#663141';
+            ctx.fillRect(x-FIRE_WIDTH/2,FLOOR-2,FIRE_WIDTH,6);
+            ctx.strokeStyle='#20111b';ctx.lineWidth=2;ctx.strokeRect(x-FIRE_WIDTH/2,FLOOR-2,FIRE_WIDTH,6);
+            if(wall.warning){
+                ctx.fillStyle='#ffbf48';ctx.globalAlpha=.55+.35*Math.sin(frameCount*.26);
+                ctx.fillRect(x-FIRE_WIDTH/2,FLOOR-7,FIRE_WIDTH,7);
+                ctx.globalAlpha=1;ctx.font='900 13px Arial';ctx.textAlign='center';
+                ctx.fillText('JUMP!',x,FLOOR-42);
+            }
+            if(wall.active){
+                ctx.shadowColor='#ff5121';ctx.shadowBlur=14;
+                ctx.fillStyle='#ff4b24';ctx.fillRect(x-FIRE_WIDTH/2,FLOOR-FIRE_HEIGHT,FIRE_WIDTH,FIRE_HEIGHT);
+                ctx.shadowBlur=0;
+                for(let i=0;i<6;i++){
+                    const h=12+Math.floor(18*(.5+.5*Math.sin(frameCount*.38+i*2)));
+                    ctx.fillStyle=i%2?'#ff9d28':'#ffdb63';
+                    ctx.fillRect(x-FIRE_WIDTH/2+i*5,FLOOR-h,5,h);
+                }
+                ctx.fillStyle='#fff0ab';ctx.fillRect(x-5,FLOOR-12,10,12);
+            }
+            ctx.restore();
+        }
         function draw() {
             ctx.clearRect(0, 0, W, H);
             drawCourt();
@@ -1582,6 +1568,7 @@
                 ctx.fill();
             });
 
+            drawLavaWall();
             drawPlayer(p1);
             drawPlayer(p2);
             for (const p of [p1,p2]){
