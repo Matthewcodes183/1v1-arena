@@ -455,6 +455,22 @@
         const popups = [];
         const particles = [];
         let screenFlash = 0;
+        let rageBannerFrame=0;
+        function syncRage() {
+            for(const p of [p1,p2]){
+                if(p.charId!=='veer')continue;
+                const deficit=p.isP1?score2-score1:score1-score2;
+                if(!p.rage && deficit>=7){
+                    p.rage=true; rageBannerFrame=180;
+                    screenFlash=14;
+                }else if(p.rage && deficit<=3){
+                    p.rage=false;
+                }
+            }
+        }
+        function shotGreenWidth(base,contest){
+            return Math.max(.03, Math.min(.48, base>0?base*1.20+.012:0)*contest.mult);
+        }
         let crowdHype = 0;
         let frameCount = 0;
         let lastFrameTime = 0, accumulator = 0;
@@ -491,7 +507,7 @@
                 meterDir: 1,
                 trashText: '',
                 trashTimer: 0,
-                blockTimer: 0, jumpHeld: false, shootHeld: false
+                blockTimer: 0, rage:false, jumpHeld: false, shootHeld: false
             };
         }
         let p1 = makePlayer('ace', true);
@@ -571,7 +587,7 @@
         function startMatch() {
             score1 = 0; score2 = 0; gameOver = false; gameRunning = true; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
-            popups.length = 0; particles.length = 0;
+            popups.length = 0; particles.length = 0; rageBannerFrame=0;
             Object.keys(keys).forEach(k => keys[k] = false);
             p1 = makePlayer(selected.p1, true);
             p2 = makePlayer(selected.p2, false);
@@ -629,7 +645,7 @@
             const contest = getShotContest(p);
             const center = 0.80;
             const baseGw = p.isDunking ? (p.charId === 'elijah' ? 0.08 : 0.22) : (is3 ? c.green3 : c.greenMid);
-            const gw = Math.max(0.03, baseGw * contest.mult);
+            const gw = shotGreenWidth(baseGw,contest);
             let hitGreen = Math.abs(p.meter - center) <= gw / 2;
 
             // Force a miss if the shot is 90%-100% smothered
@@ -712,6 +728,7 @@
             ball.inFlight = false;
             ball.dropped = true;
             if (p.isP1) score1 += pts; else score2 += pts;
+            syncRage();
             h.swish = 40;
             crowdHype = 120;
             screenFlash = 14;
@@ -775,7 +792,7 @@
             if (p.blockTimer > 0) p.blockTimer--;
 
             if (!p.isShooting && !p.isDunking) {
-                const moveBoost = 1.19;
+                const moveBoost = 1.06;
                 const desired = ((moveRight ? c.speed : 0) - (moveLeft ? c.speed : 0)) * moveBoost;
                 const ice=courtIndex===1;
                 const traction=ice ? (p.onGround ? (desired===0?.085:.19) : .12) : (p.onGround?.38:.16);
@@ -842,7 +859,7 @@
             }
 
             if (p.isShooting || p.isDunking) {
-                p.meter += p.meterDir * (p.isDunking ? 0.020 : 0.0245);
+                p.meter += p.meterDir * (p.isDunking ? 0.0175 : 0.0205);
                 if (p.meter >= 1) { p.meter = 1; p.meterDir = -1; }
                 if (p.meter <= 0) { p.meter = 0; p.meterDir = 1; }
 
@@ -910,6 +927,7 @@
             frameCount++;
             if (crowdHype > 0) crowdHype--;
             if (screenFlash > 0) screenFlash--;
+            if(rageBannerFrame>0)rageBannerFrame--;
             for (let i = particles.length - 1; i >= 0; i--) {
                 const pt = particles[i];
                 pt.x += pt.vx;
@@ -1404,7 +1422,51 @@
             canvas.setAttribute('aria-hidden','true');
             paintPortrait(c,canvas.getContext('2d'));return canvas;
         }
+        function drawRageAura(p){
+            if(!p.rage || !gameRunning)return;
+            const cx=p.x+p.w/2, foot=p.y+p.h, t=frameCount;
+            ctx.save();
+            const glow=ctx.createRadialGradient(cx,foot-p.h*.5,6,cx,foot-p.h*.5,p.h*.78);
+            glow.addColorStop(0,'rgba(255,148,35,.42)');
+            glow.addColorStop(.6,'rgba(255,83,18,.21)');
+            glow.addColorStop(1,'rgba(255,70,10,0)');
+            ctx.fillStyle=glow;ctx.fillRect(cx-p.h,foot-p.h*1.5,p.h*2,p.h*2);
+            for(let i=0;i<13;i++){
+                const x=cx+(i-6)*5;
+                const h=15+Math.floor(32*(.5+.5*Math.sin(t*.24+i*2.1)));
+                ctx.fillStyle=i%2?'#ff5a20':'#ff9e31';
+                ctx.fillRect(x-3,foot-h,6,h);
+                ctx.fillStyle='#ffd470';ctx.fillRect(x-1,foot-h*.64,3,h*.64);
+            }
+            for(let i=0;i<17;i++){
+                const phase=(t*2.2+i*17)%100, x=cx+Math.sin(i*2.8+phase*.035)*(24+phase*.11);
+                const y=foot-phase-p.h*.13;
+                ctx.globalAlpha=1-phase/112;
+                ctx.fillStyle=i%3?'#ff9d35':'#fff0a1';
+                ctx.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,4,4);
+            }
+            ctx.restore();
+        }
+        function drawRageBanner(){
+            if(rageBannerFrame<=0 || !gameRunning)return;
+            const elapsed=180-rageBannerFrame;
+            const progress=Math.min(1,elapsed/20);
+            const fall=1-Math.pow(1-progress,3);
+            const y=H+4-(H-114)*fall;
+            const alpha=Math.min(1,rageBannerFrame/28);
+            ctx.save();ctx.globalAlpha=alpha;
+            ctx.fillStyle='#29101a';ctx.fillRect(100,y,760,62);
+            ctx.strokeStyle='#ff962d';ctx.lineWidth=4;ctx.strokeRect(100,y,760,62);
+            ctx.fillStyle='#ff6a21';ctx.fillRect(100,y,760,5);
+            ctx.fillRect(100,y+57,760,5);
+            ctx.font='900 italic 30px Arial,sans-serif';ctx.textAlign='center';
+            ctx.strokeStyle='#43150a';ctx.lineWidth=5;
+            ctx.strokeText('BUTTER CHICKEN RAGE ACTIVATED',W/2,y+40);
+            ctx.fillStyle='#ffca6a';ctx.fillText('BUTTER CHICKEN RAGE ACTIVATED',W/2,y+40);
+            ctx.restore();
+        }
         function drawPlayer(p) {
+            drawRageAura(p);
             const c=CHARACTERS[p.charId],cx=p.x+p.w/2;
             const face=p.facing||1;
             // Keep the collision box aligned with feet; big heads and poses are visual only.
@@ -1460,6 +1522,11 @@
             pixel(ctx,bx-5,shoulder-8,10,12,c.skin);
             pixelHead(ctx,c,bx,p.y+10,face,ball.x-cx,ball.y-(p.y+10));
             ctx.restore();
+            if(p.rage && gameRunning){
+                ctx.save();ctx.textAlign='center';ctx.font='900 10px monospace';
+                ctx.strokeStyle='#241014';ctx.lineWidth=3;
+                ctx.strokeText('RAGE',cx,foot+17);ctx.fillStyle='#ffb03c';ctx.fillText('RAGE',cx,foot+17);ctx.restore();
+            }
             if (p.isShooting || p.isDunking) {
                 const r = 34;
                 const arcCx = cx;
@@ -1469,7 +1536,7 @@
                 const span = endAng - startAng;
                 const contest = getShotContest(p);
                 const baseGw = p.isDunking ? (p.charId === 'elijah' ? 0.08 : 0.22) : (isThreePoint(p) ? c.green3 : c.greenMid);
-                const gw = Math.max(0.03, baseGw * contest.mult);
+                const gw = shotGreenWidth(baseGw,contest);
                 const gStart = startAng + span * (0.80 - gw / 2);
                 const gEnd = startAng + span * (0.80 + gw / 2);
                 const curAng = startAng + span * p.meter;
@@ -1641,6 +1708,7 @@
                 ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
             });
 
+            drawRageBanner();
             if (screenFlash > 0) {
                 ctx.fillStyle = `rgba(250, 204, 21, ${(screenFlash / 14) * 0.22})`;
                 ctx.fillRect(0, 0, W, H);
