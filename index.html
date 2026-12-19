@@ -775,7 +775,7 @@
             if (p.blockTimer > 0) p.blockTimer--;
 
             if (!p.isShooting && !p.isDunking) {
-                const moveBoost = 1.35;
+                const moveBoost = 1.19;
                 const desired = ((moveRight ? c.speed : 0) - (moveLeft ? c.speed : 0)) * moveBoost;
                 const ice=courtIndex===1;
                 const traction=ice ? (p.onGround ? (desired===0?.085:.19) : .12) : (p.onGround?.38:.16);
@@ -842,7 +842,7 @@
             }
 
             if (p.isShooting || p.isDunking) {
-                p.meter += p.meterDir * (p.isDunking ? 0.023 : 0.029);
+                p.meter += p.meterDir * (p.isDunking ? 0.020 : 0.0245);
                 if (p.meter >= 1) { p.meter = 1; p.meterDir = -1; }
                 if (p.meter <= 0) { p.meter = 0; p.meterDir = 1; }
 
