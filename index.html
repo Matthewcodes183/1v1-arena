@@ -414,6 +414,7 @@
 
         // Game state
         let isVsCPU = true, gameRunning = false, gameOver = false;
+        let tipCountdown=0, openingRebound=false;
         let checkUpState = null;
         let resetDelay = 0, pendingScorer = null;
         let cpuAim = 0.8;
@@ -591,11 +592,14 @@
             Object.keys(keys).forEach(k => keys[k] = false);
             p1 = makePlayer(selected.p1, true);
             p2 = makePlayer(selected.p2, false);
-            giveBall(p1);
+            // Equidistant starting spots and a neutral ball at center court.
+            p1.x=W/2-108-p1.w/2; p2.x=W/2+108-p2.w/2;
+            Object.assign(ball,{x:W/2,y:150,vx:0,vy:0,spin:0,holder:null,shooter:null,willMake:false,isThree:false,isAirball:false,inFlight:false,dropped:false});
+            tipCountdown=300; openingRebound=true;
             updateHud();
             charOverlay.classList.remove('visible');
             gameOverOverlay.classList.remove('visible');
-            showStatus(COURTS[courtIndex].name+' — '+COURTS[courtIndex].hint, 2200);
+            showStatus('',0);
         }
 
         function giveBall(p) {
@@ -937,6 +941,13 @@
                 if (pt.life <= 0) particles.splice(i, 1);
             }
             if (!gameRunning) return;
+            if(tipCountdown>0){
+                tipCountdown--;
+                if(tipCountdown===0){
+                    showStatus('REBOUND TO START!',1100);
+                }
+                return;
+            }
             for (let i=popups.length-1;i>=0;i--){popups[i].y-=.7; if(--popups[i].life<=0)popups.splice(i,1);}
             hoops.forEach(h=>{if(h.swish>0)h.swish--;});
             if (resetDelay > 0) {
@@ -993,7 +1004,7 @@
                 }
                 return;
             }
-            if(courtIndex===2) lavaTick++;
+            if(courtIndex===2 && !openingRebound) lavaTick++;
             updatePlayer(p1, keys['KeyA'], keys['KeyD'], keys['KeyW'], keys['KeyF']);
 
             if (isVsCPU) {
@@ -1155,6 +1166,10 @@
                         if (ball.holder) return;
                         if (ball.x > p.x - 16 && ball.x < p.x + p.w + 16 && ball.y > p.y - 16 && ball.y < p.y + p.h + 16) {
                             giveBall(p);
+                            if(openingRebound){
+                                openingRebound=false;
+                                showStatus(COURTS[courtIndex].name+' · '+COURTS[courtIndex].hint,1800);
+                            }
                             popups.push({ x: p.x + p.w/2, y: p.y - 16, text: 'REBOUND!', color: '#38bdf8', life: 35 });
                         }
                     });
@@ -1592,7 +1607,7 @@
         }
 
         function drawLavaWall(){
-            if(courtIndex!==2 || !gameRunning || checkUpState || resetDelay) return;
+            if(courtIndex!==2 || !gameRunning || checkUpState || resetDelay || openingRebound) return;
             const wall=lavaWall(), x=wall.x;
             ctx.save();
             ctx.fillStyle=wall.active?'#ff6c22':wall.warning?'#ffb43c':'#663141';
@@ -1709,6 +1724,20 @@
             });
 
             drawRageBanner();
+            if(gameRunning && tipCountdown>0){
+                const n=Math.ceil(tipCountdown/60), phase=(tipCountdown%60)/60;
+                ctx.save();
+                ctx.fillStyle='rgba(3,8,20,.74)';ctx.fillRect(0,0,W,H);
+                ctx.textAlign='center';
+                ctx.font='900 20px Arial,sans-serif';ctx.fillStyle='#e0ecff';
+                ctx.fillText('GET READY',W/2,H/2-78);
+                ctx.font='900 '+Math.round(104+phase*16)+'px Arial,sans-serif';
+                ctx.shadowColor='#ffb034';ctx.shadowBlur=18;
+                ctx.fillStyle='#ffcf63';ctx.fillText(String(n),W/2,H/2+37);
+                ctx.shadowBlur=0;ctx.fillStyle='#e0ecff';ctx.font='bold 15px Arial,sans-serif';
+                ctx.fillText('WIN THE OPENING REBOUND',W/2,H/2+73);
+                ctx.restore();
+            }
             if (screenFlash > 0) {
                 ctx.fillStyle = `rgba(250, 204, 21, ${(screenFlash / 14) * 0.22})`;
                 ctx.fillRect(0, 0, W, H);
@@ -1764,6 +1793,7 @@
         });
         document.getElementById('inGameMenuBtn').addEventListener('click', () => {
             gameRunning = false;
+            tipCountdown=0; openingRebound=false;
             checkUpState = null; resetDelay = 0; pendingScorer = null;
             statusBanner.textContent = '';
             gameOverOverlay.classList.remove('visible');
