@@ -340,6 +340,11 @@
         }
         #shopOverlay .shop-item{background:linear-gradient(145deg,#163a32,#101b2d 72%);box-shadow:inset 0 2px #80c7a133,0 5px 12px #0006}
         #shopOverlay .shop-item:nth-child(even){background:linear-gradient(145deg,#482031,#161c2c 72%)}
+        #shopOverlay .shop-item.christmas{border-color:#b7f4ff;background:linear-gradient(145deg,#164d6c,#16283d 70%);box-shadow:0 0 14px #5ee4ff, inset 0 0 20px #67e8f955;animation:frostCard 2.4s ease-in-out infinite}
+        @keyframes frostCard{50%{box-shadow:0 0 22px #a5f3fc,inset 0 0 20px #a5f3fc66}}
+        #shopOverlay{overflow-y:auto} #charOverlay{overflow-y:auto}
+        #charOverlay .char-card.christmas{background:linear-gradient(145deg,#27577b,#153145);border-color:#9deaff}
+        #charOverlay .char-card.christmas.selected{border-color:#ffda71}
         #shopOverlay .buy-btn:not(:disabled){background:linear-gradient(#239b5d,#14603e);border-color:#9de2aa}
         #shopOverlay #cheatCodeBtn,#gameOverOverlay #menuBtn{background:linear-gradient(#d8a941,#a5691a)!important;border-color:#ffebb1!important;color:#fff7db}
         #charOverlay .char-panel{background:linear-gradient(150deg,#16483a,#0d2431 60%);border-color:#64b789}
@@ -469,11 +474,12 @@
             xander: { id:'xander', name:'XANDER', tag:'3PT SNIPER', w:42, h:68, speed:6.2, jump:-13.0, green3:0.40, greenMid:0.18, rarity:'mythic', price:900, unlocked:false, color:'#059669', skin:'#e0ac69', desc:'WIDE • MASSIVE 3PT • AVG MID' },
             osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:1200, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • ELITE 3PT • ADARSH MID • DUNK', canDunk:true },
             veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1500, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
-            matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1500, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true }
+            matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1500, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
+            frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:1500, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true }
         };
 
         const RARITY_COLORS = {
-            common: '#94a3b8', rare: '#3b82f6', mythic: '#a855f7', legendary: '#eab308'
+            common: '#94a3b8', rare: '#3b82f6', mythic: '#a855f7', legendary: '#eab308', christmas: '#9deaff'
         };
 
         let coins = 0;
@@ -537,7 +543,7 @@
         const popups = [];
         const particles = [];
         let screenFlash = 0;
-        let rageBannerFrame=0;
+        let rageBannerFrame=0, blizzardBannerFrame=0;
         function syncRage() {
             for(const p of [p1,p2]){
                 if(p.charId!=='veer')continue;
@@ -549,6 +555,18 @@
                     p.rage=false;
                 }
             }
+        }
+        function frostMiss(p){if(p && p.charId==='frostbite')p.threeStreak=0;}
+        function frostScore(p,pts){
+            if(p.charId!=='frostbite'||p.blizzard>0)return;
+            p.threeStreak=pts===3?p.threeStreak+1:0;
+            if(p.threeStreak>=2){p.threeStreak=0;p.blizzard=900;blizzardBannerFrame=180;screenFlash=14;}
+        }
+        function playerGreenWidth(p,is3,contest){
+            const c=CHARACTERS[p.charId];
+            const base=p.isDunking?(p.charId==='elijah'?.08:p.charId==='frostbite'?.12:.22):(is3?c.green3:c.greenMid);
+            const width=shotGreenWidth(base,contest);
+            return (!p.isDunking&&is3&&p.blizzard>0)?width*1.25:width;
         }
         function shotGreenWidth(base,contest){
             return Math.max(.03, Math.min(.48, base>0?base*1.20+.012:0)*contest.mult);
@@ -589,7 +607,7 @@
                 meterDir: 1,
                 trashText: '',
                 trashTimer: 0,
-                blockTimer: 0, rage:false, jumpHeld: false, shootHeld: false
+                blockTimer: 0, rage:false, threeStreak:0, blizzard:0, jumpHeld: false, shootHeld: false
             };
         }
         let p1 = makePlayer('ace', true);
@@ -650,7 +668,7 @@
                 box.innerHTML = '';
                 Object.values(CHARACTERS).forEach(c => {
                     const btn = document.createElement('button');
-                    btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!c.unlocked ? 'locked' : ''}`;
+                    btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!c.unlocked ? 'locked' : ''} ${c.rarity}`;
                     btn.style.borderBottom = `3px solid ${RARITY_COLORS[c.rarity]}`;
                     btn.innerHTML = `<div class="portrait-slot"></div><span>${c.name}</span><span style="color:${RARITY_COLORS[c.rarity]}; font-size:5px;">${c.unlocked ? c.tag : 'LOCKED'}</span>`;
                     btn.querySelector('.portrait-slot').appendChild(makePortrait(c));
@@ -669,7 +687,7 @@
         function startMatch() {
             score1 = 0; score2 = 0; gameOver = false; gameRunning = true; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
-            popups.length = 0; particles.length = 0; rageBannerFrame=0;
+            popups.length = 0; particles.length = 0; rageBannerFrame=0; blizzardBannerFrame=0;
             Object.keys(keys).forEach(k => keys[k] = false);
             p1 = makePlayer(selected.p1, true);
             p2 = makePlayer(selected.p2, false);
@@ -750,8 +768,7 @@
             const is3 = isThreePoint(p);
             const contest = getShotContest(p);
             const center = 0.80;
-            const baseGw = p.isDunking ? (p.charId === 'elijah' ? 0.08 : 0.22) : (is3 ? c.green3 : c.greenMid);
-            const gw = shotGreenWidth(baseGw,contest);
+            const gw = playerGreenWidth(p,is3,contest);
             let hitGreen = Math.abs(p.meter - center) <= gw / 2;
 
             // Force a miss if the shot is 90%-100% smothered
@@ -781,6 +798,7 @@
             ball.reboundLock=0;
             ball.isThree = is3;
             ball.willMake = hitGreen;
+            if(!hitGreen || !is3 || p.isDunking)frostMiss(p);
             ball.isAirball = !hitGreen && p.charId === 'damien' && !p.isDunking;
 
             if (p.isDunking) {
@@ -839,6 +857,7 @@
             ball.dropped = true;
             if (p.isP1) score1 += pts; else score2 += pts;
             syncRage();
+            frostScore(p,pts);
             h.swish = 40;
             crowdHype = 120;
             screenFlash = 14;
@@ -1038,6 +1057,8 @@
             if (crowdHype > 0) crowdHype--;
             if (screenFlash > 0) screenFlash--;
             if(rageBannerFrame>0)rageBannerFrame--;
+            if(blizzardBannerFrame>0)blizzardBannerFrame--;
+            if(gameRunning)for(const p of [p1,p2])if(p.blizzard>0)p.blizzard--;
             for (let i = particles.length - 1; i >= 0; i--) {
                 const pt = particles[i];
                 pt.x += pt.vx;
@@ -1192,6 +1213,7 @@
                     ball.y = FLOOR - ball.r;
                     ball.vy *= -0.62;
                     ball.vx *= 0.88;
+                    if(ball.inFlight)frostMiss(ball.shooter);
                     ball.inFlight = false;
                 }
                 if (ball.x - ball.r < 12) {
@@ -1208,6 +1230,7 @@
                 if (ball.inFlight && ball.shooter) {
                     const def = ball.shooter.isP1 ? p2 : p1;
                     if (canBlockShot(def)) {
+                        frostMiss(ball.shooter);
                         def.blockTimer = 28;
                         ball.willMake = false;
                         ball.inFlight = false;
@@ -1644,10 +1667,23 @@
             pixel(g,-10,-25,4,4,'#f36c73');
             g.restore();
         }
+        function frostOrb(g,x,y,rx,ry,body='#e8faff'){
+            for(let d=-ry;d<ry;d+=2){const q=Math.max(2,Math.sqrt(Math.max(0,1-((d+1)/ry)**2))*rx);pixel(g,x-q-2,y+d,2*q+4,2,'#10273d');pixel(g,x-q,y+d,2*q,2,body);if(q>6)pixel(g,x+q-4,y+d,4,2,'#97d6ed');}pixel(g,x-rx*.4,y-ry*.6,6,4,'#ffffff');
+        }
+        function frostSprite(g,x,y,face,stride=0,pose={}){
+            g.save();g.translate(x,y);g.scale(face,1);const step=Math.round(stride/3);
+            for(const side of [-1,1]){let sx=side*11+side*step;pixel(g,sx-8,-7,16,7,'#132e4e');pixel(g,sx-7,-7,14,4,'#38bdf8');pixel(g,sx-8,-2,16,2,'#e7faff');}
+            frostOrb(g,0,-19,19,15);frostOrb(g,0,-40,15,14);pixel(g,-14,-48,28,17,'#1769a8');pixel(g,-12,-46,24,13,'#2d9bde');pixel(g,-12,-47,4,15,'#b6f1ff');pixel(g,8,-47,4,15,'#b6f1ff');pixel(g,-7,-48,14,3,'#f1fcff');g.fillStyle='#fff';g.font='bold 12px monospace';g.textAlign='center';g.fillText('0',0,-34);pixel(g,-2,-20,4,4,'#243c52');pixel(g,-2,-12,4,4,'#243c52');
+            for(const side of [-1,1]){let hx=side*24,hy=-29;if(pose.isShooting){hx=side===1?8:2;hy=-84;}else if(pose.isDunking&&side===1){hx=19;hy=-86;}else if(pose.blockTimer>0&&side===1){hx=26;hy=-90;}else if(pose.holding&&side===1){hx=27;hy=-45;}pixelLimb(g,[[side*13,-44],[side*19,(-44+hy)/2],[hx,hy]],6,'#e8faff');pixel(g,hx-4,hy-4,8,8,'#6bc9f3');pixel(g,hx-3,hy-4,4,3,'#fff');}
+            frostOrb(g,0,-65,15,15);pixel(g,-9,-69,4,5,'#11273c');pixel(g,3,-69,4,5,'#11273c');pixel(g,4,-63,10,4,'#f58d26');pixel(g,12,-62,4,2,'#ffc26e');for(const [a,b] of [[-7,7],[-3,10],[2,10],[6,7]])pixel(g,a,-65+b,2,2,'#243c52');pixel(g,-14,-52,28,5,'#cf314b');pixel(g,-12,-49,6,8,'#a31b39');pixel(g,-18,-80,36,5,'#10273d');pixel(g,-12,-95,24,16,'#192a43');pixel(g,-10,-93,5,12,'#405672');pixel(g,-12,-84,24,5,'#d6354e');pixel(g,8,-85,4,4,'#f0faff');g.restore();
+        }
+        function drawBlizzardAura(p){if(!p.blizzard||!gameRunning)return;const x=p.x+p.w/2,y=p.y+p.h/2,t=frameCount;ctx.save();const glow=ctx.createRadialGradient(x,y,5,x,y,75);glow.addColorStop(0,'#72d7ff88');glow.addColorStop(.65,'#38bdf844');glow.addColorStop(1,'#38bdf800');ctx.fillStyle=glow;ctx.fillRect(x-75,y-75,150,150);for(let i=0;i<15;i++){const a=t*.07+i*2.4,r=22+(i%5)*8,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;pixel(ctx,px-2,py-2,4,4,i%3?'#90eaff':'#ffffff');if(i%3===0){pixel(ctx,px-4,py,8,2,'#e6fbff');pixel(ctx,px,py-4,2,8,'#e6fbff');}}for(let i=0;i<8;i++){const h=16+Math.sin(t*.24+i)*7;pixel(ctx,x-24+i*6,p.y+p.h-h,5,h,'#309be6');pixel(ctx,x-23+i*6,p.y+p.h-h*.65,3,h*.65,'#b2f5ff');}ctx.restore();}
+        function drawBlizzardBanner(){if(!gameRunning||blizzardBannerFrame<=0)return;const t=180-blizzardBannerFrame,y=H+4-(H-180)*(1-Math.pow(1-Math.min(1,t/20),3));ctx.save();ctx.globalAlpha=Math.min(1,blizzardBannerFrame/26);ctx.fillStyle='#102b47';ctx.fillRect(100,y,760,60);ctx.strokeStyle='#a5f3fc';ctx.lineWidth=4;ctx.strokeRect(100,y,760,60);ctx.textAlign='center';ctx.font='900 italic 30px Arial';ctx.fillStyle='#e3fbff';ctx.fillText('BLIZZARD MODE ACTIVATED!',W/2,y+35);ctx.font='bold 13px Arial';ctx.fillText('+25% THREE-POINT GREEN WINDOW',W/2,y+51);ctx.restore();}
         function paintPortrait(c,g){
             g.clearRect(0,0,48,48);
             pixel(g,2,2,44,44,'#12263c');
             pixel(g,5,5,38,38,'#1b3650');
+            if(c.id==='frostbite'){g.save();g.scale(.44,.44);frostSprite(g,54.5,103,1);g.restore();return;}
             pixel(g,4,35,40,11,'#101320');
             pixel(g,7,36,34,10,c.color);
             pixel(g,21,32,6,8,c.skin);
@@ -1706,6 +1742,7 @@
         }
         function drawPlayer(p) {
             drawRageAura(p);
+            drawBlizzardAura(p);
             const c=CHARACTERS[p.charId],cx=p.x+p.w/2;
             const face=p.facing||1;
             // Keep the collision box aligned with feet; big heads and poses are visual only.
@@ -1718,6 +1755,7 @@
             const shScale=Math.max(.4,1-(FLOOR-foot)/280);
             ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(cx,FLOOR+3,p.w*.72*shScale,6*shScale,0,0,Math.PI*2);ctx.fill();
             if(p.isDunking&&p.dunkTrail){p.dunkTrail.forEach((tr,i)=>{ctx.globalAlpha=(i+1)*.045;pixel(ctx,tr.x,tr.y+8,tr.w,tr.h*.65,'#f8b43d');});ctx.globalAlpha=1;}
+            if(c.id==='frostbite'){frostSprite(ctx,cx,foot,face,stride,{isShooting:p.isShooting,isDunking:p.isDunking,blockTimer:p.blockTimer,holding:ball.holder===p});}else{
             // Rear and front legs: intentionally distinct animated poses.
             for(const side of [-1,1]){
                 const hx=cx+side*waist*.56;
@@ -1761,7 +1799,9 @@
             }
             pixel(ctx,bx-5,shoulder-8,10,12,c.skin);
             pixelHead(ctx,c,bx,p.y+10,face,ball.x-cx,ball.y-(p.y+10));
+            }
             ctx.restore();
+            if(p.blizzard>0&&gameRunning){ctx.save();ctx.font='900 10px monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#09223c';const label='BLIZZARD '+Math.ceil(p.blizzard/60)+'s';ctx.strokeText(label,cx,foot+17);ctx.fillStyle='#b2f5ff';ctx.fillText(label,cx,foot+17);ctx.restore();}
             if(p.rage && gameRunning){
                 ctx.save();ctx.textAlign='center';ctx.font='900 10px monospace';
                 ctx.strokeStyle='#241014';ctx.lineWidth=3;
@@ -1775,8 +1815,7 @@
                 const endAng = Math.PI * 1.9;
                 const span = endAng - startAng;
                 const contest = getShotContest(p);
-                const baseGw = p.isDunking ? (p.charId === 'elijah' ? 0.08 : 0.22) : (isThreePoint(p) ? c.green3 : c.greenMid);
-                const gw = shotGreenWidth(baseGw,contest);
+                const gw = playerGreenWidth(p,isThreePoint(p),contest);
                 const gStart = startAng + span * (0.80 - gw / 2);
                 const gEnd = startAng + span * (0.80 + gw / 2);
                 const curAng = startAng + span * p.meter;
@@ -1951,6 +1990,7 @@
             });
 
             drawRageBanner();
+            drawBlizzardBanner();
             if(gameRunning && tipCountdown>0){
                 const n=Math.ceil(tipCountdown/60), phase=(tipCountdown%60)/60;
                 ctx.save();
