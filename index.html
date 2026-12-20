@@ -688,19 +688,37 @@
             return Math.abs((p.x + p.w / 2) - h.rimX) < range;
         }
 
+        function playerCenter(p){ return p.x+p.w/2; }
+        function attackDirection(shooter){
+            return Math.sign(targetHoop(shooter).rimX-playerCenter(shooter)) || (shooter.isP1?1:-1);
+        }
         function getShotContest(shooter) {
-            const def = shooter.isP1 ? p2 : p1;
-            const scx = shooter.x + shooter.w / 2;
-            const dcx = def.x + def.w / 2;
-            const dx = Math.abs(scx - dcx);
-            const hoop = targetHoop(shooter);
-            const inFront = shooter.isP1 ? (dcx >= scx - 15 && dcx <= hoop.rimX + 20) : (dcx <= scx + 15 && dcx >= hoop.rimX - 20);
-            const dist = dx - (def.onGround ? 0 : 22);
+            const def=shooter.isP1?p2:p1;
+            const dx=Math.abs(playerCenter(def)-playerCenter(shooter));
+            const inFront=(playerCenter(def)-playerCenter(shooter))*attackDirection(shooter)>=0;
+            const verticalGap=Math.abs((def.y+def.h*.25)-(shooter.y+shooter.h*.25));
+            // A defender may challenge from either side; matching the jump makes
+            // rear-view pressure especially effective without granting a block.
+            const dist=dx+Math.max(0,verticalGap-38)*.55-(def.onGround?0:18);
+            if(inFront && dist<42) return {label:'SMOTHERED!',pct:Math.min(100,Math.round(75+(42-Math.max(0,dist))*.6)),mult:.35,color:'#ef4444'};
+            if(inFront && dist<85) return {label:'LIGHT CONTEST',pct:Math.round(20+(85-dist)*.7),mult:.70,color:'#facc15'};
+            if(!inFront && dist<82){
+                const pct=Math.min(86,Math.max(20,Math.round(28+(82-Math.max(0,dist))*.54+(def.onGround?0:14))));
+                return {label:pct>=60?'REAR CONTEST!':'REAR CONTEST',pct,mult:Math.max(.38,1-pct*.0072),color:pct>=60?'#ef9a42':'#facc15'};
+            }
+            if(dx<115 && verticalGap<100) return {label:'OPEN',pct:Math.max(5,Math.round((115-dx)*.15)),mult:.92,color:'#38bdf8'};
+            return {label:'WIDE OPEN',pct:0,mult:1,color:'#4ade80'};
+        }
 
-            if (inFront && dist < 42) return { label: 'SMOTHERED!', pct: Math.min(100, Math.round(75 + (42 - Math.max(0, dist)) * 0.6)), mult: 0.35, color: '#ef4444' };
-            if (inFront && dist < 85) return { label: 'LIGHT CONTEST', pct: Math.round(20 + (85 - dist) * 0.7), mult: 0.70, color: '#facc15' };
-            if (dx < 115) return { label: 'OPEN', pct: Math.max(5, Math.round((115 - dx) * 0.15)), mult: 0.92, color: '#38bdf8' };
-            return { label: 'WIDE OPEN', pct: 0, mult: 1.0, color: '#4ade80' };
+        function canBlockShot(def){
+            if(!ball.shooter || def.onGround || def.blockTimer>0) return false;
+            const dir=ball.shotDir;
+            // Use the release spot as well as the shooter's current spot so a
+            // defender cannot swat a shot by clipping through from behind.
+            const aheadAtRelease=(playerCenter(def)-ball.shotOrigin)*dir>0;
+            const aheadNow=(playerCenter(def)-playerCenter(ball.shooter))*dir>0;
+            return aheadAtRelease && aheadNow &&
+                Math.hypot(ball.x-playerCenter(def),ball.y-(def.y+def.h*.25))<64;
         }
 
         function releaseShot(p) {
@@ -733,6 +751,8 @@
 
             ball.holder = null;
             ball.shooter = p;
+            ball.shotOrigin = playerCenter(p);
+            ball.shotDir = attackDirection(p);
             ball.inFlight = true;
             ball.dropped = false;
             ball.isThree = is3;
@@ -1089,10 +1109,7 @@
                 if(hit){fireTurnover(hit);return;}
             }
 
-            if (!p1.isDunking && !p2.isDunking && Math.abs((p1.y+p1.h)-(p2.y+p2.h))<32){
-                const a=p1.x+p1.w/2,b=p2.x+p2.w/2,overlap=(p1.w+p2.w)*.38-Math.abs(a-b);
-                if(overlap>0){const d=a<=b?1:-1;p1.x=Math.max(20,Math.min(W-20-p1.w,p1.x-d*overlap*.5));p2.x=Math.max(20,Math.min(W-20-p2.w,p2.x+d*overlap*.5));}
-            }
+            // Players pass through each other without body collisions.
             if (ball.holder) {
                 const h = ball.holder;
                 const isMoving = Math.abs(h.vx) > 0.3 && h.onGround;
@@ -1164,8 +1181,7 @@
                 }
                 if (ball.inFlight && ball.shooter) {
                     const def = ball.shooter.isP1 ? p2 : p1;
-                    const distToDef = Math.hypot(ball.x - (def.x + def.w / 2), ball.y - (def.y + def.h * 0.25));
-                    if (!def.onGround && def.blockTimer <= 0 && distToDef < 64) {
+                    if (canBlockShot(def)) {
                         def.blockTimer = 28;
                         ball.willMake = false;
                         ball.inFlight = false;
@@ -1240,38 +1256,97 @@
 
         }
 
+        // Original pixel-art holiday scenery. All effects stay behind the players and ball.
+        function holidayStar(x,y,r,color){
+            ctx.fillStyle=color;ctx.beginPath();
+            for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;
+                const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+            ctx.closePath();ctx.fill();
+        }
+        function holidayGift(x,y,w,h,body,ribbon){
+            ctx.fillStyle='#071c24';ctx.fillRect(x-2,y-2,w+4,h+2);
+            ctx.fillStyle=body;ctx.fillRect(x,y,w,h);
+            ctx.fillStyle=ribbon;ctx.fillRect(x+w*.42,y,Math.max(4,w*.16),h);
+            ctx.fillRect(x,y+4,w,4);ctx.fillRect(x+w*.23,y-5,w*.22,5);ctx.fillRect(x+w*.55,y-5,w*.22,5);
+        }
+        function holidayTree(x,y,scale){
+            ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+            ctx.fillStyle='#70472a';ctx.fillRect(-6,-17,12,17);
+            for(let i=2;i>=0;i--){
+                const top=-130+i*31,half=26+i*17;
+                ctx.fillStyle=i%2?'#146d49':'#0e4c37';
+                ctx.beginPath();ctx.moveTo(0,top);ctx.lineTo(half,top+52);ctx.lineTo(half-7,top+59);ctx.lineTo(-half+7,top+59);ctx.lineTo(-half,top+52);ctx.closePath();ctx.fill();
+                ctx.fillStyle='#2c9b67';ctx.beginPath();ctx.moveTo(0,top+5);ctx.lineTo(0,top+50);ctx.lineTo(-half+8,top+50);ctx.closePath();ctx.fill();
+                if(courtIndex===1){ctx.strokeStyle='#d0f5ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-half+8,top+45);ctx.lineTo(0,top+49);ctx.lineTo(half-8,top+45);ctx.stroke();}
+                ctx.strokeStyle='#e4bc64';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-half*.55,top+35);ctx.lineTo(0,top+43);ctx.lineTo(half*.65,top+35);ctx.stroke();
+                for(let j=0;j<4;j++){const px=-half*.55+j*half*.37,py=top+33+(j%2)*8;
+                    ctx.fillStyle=['#ffdf74','#ff5371','#8be7ff','#f7f1ca'][(j+i)%4];ctx.fillRect(px-3,py-3,6,6);ctx.fillStyle='#fff5d8';ctx.fillRect(px-2,py-2,2,2);}
+            }
+            ctx.shadowColor='#ffe472';ctx.shadowBlur=14;holidayStar(0,-137,12,'#ffdc68');ctx.shadowBlur=0;
+            holidayGift(-37,-12,26,17,'#bb3144','#ffd36a');holidayGift(14,-17,24,22,'#207d77','#f5e4bd');
+            ctx.restore();
+        }
+        function holidayGarland(y,amplitude,spacing){
+            ctx.lineWidth=8;ctx.strokeStyle='#103e2d';ctx.beginPath();
+            for(let x=0;x<=W;x+=4){const py=y+Math.sin(Math.PI*(x%160)/160)*amplitude;x?ctx.lineTo(x,py):ctx.moveTo(x,py);}ctx.stroke();
+            ctx.strokeStyle='#327e4d';ctx.lineWidth=3;ctx.stroke();
+            for(let x=10,i=0;x<W;x+=spacing,i++){
+                const py=y+Math.sin(Math.PI*(x%160)/160)*amplitude;
+                const color=['#ffdf79','#fb5267','#71efaa','#80dfff'][i%4];
+                ctx.globalAlpha=.75+.25*Math.sin(frameCount*.043+i);
+                ctx.fillStyle=color;ctx.fillRect(x-3,py+1,6,8);
+                ctx.fillStyle='#fff6d5';ctx.fillRect(x-2,py+2,2,2);ctx.globalAlpha=1;
+            }
+            for(let x=0;x<=W;x+=160){ctx.fillStyle='#d8344e';ctx.fillRect(x-11,y-5,10,11);ctx.fillRect(x+1,y-5,10,11);ctx.fillStyle='#ffd56d';ctx.fillRect(x-3,y-3,6,7);}
+        }
         function drawHolidayCourtDecor(){
-            const lights=courtIndex===1?['#e0fcff','#79ddff','#e9fff4','#b2f2f7']:courtIndex===2?['#ffd46c','#ed4b40','#e4a853','#75c481']:['#f7d36b','#e84762','#67da92','#76d9f5'];
             ctx.save();
-            ctx.strokeStyle=courtIndex===1?'#9ad2df':'#376849';ctx.lineWidth=3;
-            ctx.beginPath();ctx.moveTo(12,54);
-            for(let x=12;x<=W-12;x+=26)ctx.lineTo(x,54+Math.sin(x/82)*8);
-            ctx.stroke();
-            for(let x=22,i=0;x<W-12;x+=27,i++){
-                const y=54+Math.sin(x/82)*8;
-                ctx.fillStyle='#263f39';ctx.fillRect(x-2,y-1,5,5);
-                ctx.fillStyle=lights[i%lights.length];ctx.globalAlpha=.7+.3*Math.sin(frameCount*.045+i);
-                ctx.shadowColor=lights[i%lights.length];ctx.shadowBlur=7;
-                ctx.fillRect(x-3,y+4,7,9);ctx.shadowBlur=0;
+            // Glass-like backdrop, with a custom holiday marquee for each arena.
+            const ice=courtIndex===1,lava=courtIndex===2;
+            const title=['CHRISTMAS CLASSIC','NORTH POLE SHOWDOWN','HOLIDAY HEAT'][courtIndex];
+            for(let i=0;i<46;i++){
+                const x=(i*137+frameCount*.19)%W,y=71+(i*43+frameCount*(ice?.52:.23))%144;
+                ctx.fillStyle=ice?'rgba(225,250,255,.70)':lava?'rgba(255,213,134,.52)':'rgba(255,245,210,.48)';
+                ctx.fillRect(x,y,i%5?2:4,i%5?2:4);
+                if(i%5===0&&!lava){ctx.fillRect(x-2,y+1,8,2);ctx.fillRect(x+1,y-2,2,8);}
             }
-            ctx.globalAlpha=1;
-            // Wreaths hang from the arena walls, not on the playable floor.
-            for(const x of [230,730]){
-                const y=145;ctx.fillStyle=courtIndex===1?'#5799a1':'#217347';
-                ctx.fillRect(x-23,y-17,46,34);ctx.fillRect(x-17,y-23,34,46);
-                ctx.fillStyle=courtIndex===1?'#1e4c67':courtIndex===2?'#572c2b':'#142d43';
-                ctx.fillRect(x-12,y-12,24,24);
-                ctx.fillStyle='#e94c5e';ctx.fillRect(x-13,y+20,12,7);ctx.fillRect(x+1,y+20,12,7);
-                ctx.fillStyle='#f9d479';ctx.fillRect(x-3,y+18,6,10);
-                for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.fillStyle=lights[i%4];ctx.fillRect(x+Math.cos(a)*18-2,y+Math.sin(a)*18-2,4,4);}
+            for(const x of [128,832]) holidayTree(x,219,1.04);
+            for(const x of [270,690]) holidayTree(x,219,.65);
+            // Festive marquee in the center, readable above the game action.
+            ctx.fillStyle='#071f26';ctx.fillRect(318,91,324,103);
+            ctx.fillStyle=ice?'#86cde4':lava?'#e6a34f':'#c43b4c';ctx.fillRect(322,95,316,95);
+            ctx.fillStyle=ice?'#123c54':lava?'#4c202a':'#113e31';ctx.fillRect(328,101,304,83);
+            for(let x=331;x<634;x+=13){ctx.fillStyle=['#ffdf72','#ff6a74','#f5f6c5'][Math.floor(x/13)%3];ctx.fillRect(x,98,4,3);ctx.fillRect(x,183,4,3);}
+            ctx.fillStyle='#ffe5a2';ctx.textAlign='center';ctx.font='900 27px Arial,sans-serif';
+            ctx.fillText('MERRY CHRISTMAS',480,137);
+            ctx.fillStyle='#f8f2e5';ctx.font='bold 15px monospace';ctx.fillText(title,480,161);
+            holidayStar(344,143,8,'#ffd678');holidayStar(616,143,8,'#ffd678');
+            holidayGarland(53,15,22);
+            // Hanging baubles and big ribbons between the trees.
+            for(let i=0;i<6;i++){const x=[42,207,302,658,753,918][i],y=95+i%2*15;
+                ctx.fillStyle='#d7b970';ctx.fillRect(x-1,67,2,y-67);
+                ctx.fillStyle='#f2d58a';ctx.fillRect(x-4,y-4,8,5);
+                ctx.fillStyle=i%2?'#e7b744':'#d94359';ctx.beginPath();ctx.arc(x,y+9,11,0,Math.PI*2);ctx.fill();
+                ctx.fillStyle='#fff0c0';ctx.fillRect(x-5,y+4,3,5);
             }
-            if(courtIndex===1){
-                // Frosted pixel snowflakes high over the court.
-                for(let i=0;i<30;i++){
-                    const x=(i*137+frameCount*.38)%W,y=85+(i*43+frameCount*.55)%125;
-                    ctx.fillStyle='rgba(235,252,255,.65)';ctx.fillRect(x-4,y,9,2);ctx.fillRect(x,y-4,2,10);
+            ctx.restore();
+        }
+        function drawHolidayStands(){
+            ctx.save();
+            holidayGarland(312,10,22);
+            // Rows of spectators in the lower stands, framed by holiday bunting.
+            for(let row=0;row<3;row++){
+                for(let i=0;i<33;i++){
+                    const x=10+i*30+(row%2)*11,y=365+row*29;
+                    const c=['#7a3549','#315d55','#526781','#8a6c3f'][(i+row*3)%4];
+                    ctx.fillStyle=c;ctx.fillRect(x-7,y,14,15);
+                    ctx.fillStyle=['#c68f64','#e3b58d','#875b46'][(i+row)%3];ctx.fillRect(x-4,y-8,8,9);
+                    ctx.fillStyle='#a63f50';ctx.fillRect(x-6,y-12,11,5);ctx.fillStyle='#e1ded0';ctx.fillRect(x-6,y-8,12,2);
                 }
             }
+            ctx.fillStyle='rgba(5,21,31,.38)';ctx.fillRect(0,338,W,104);
+            holidayGarland(443,8,20);
+            for(const x of [185,775]){holidayGift(x-30,429,24,15,'#b54b53','#e7ce84');holidayGift(x,425,25,19,'#336c62','#ebd591');}
             ctx.restore();
         }
         function drawCourt() {
@@ -1350,13 +1425,14 @@
                 ctx.fillStyle = '#64748b';
                 ctx.fillRect(0, ry, W, 2);
             });
-            ctx.fillStyle = '#0f172a';
+            drawHolidayStands();
+            ctx.fillStyle = '#132a27';
             ctx.fillRect(0, 224, W, 22);
             ctx.fillStyle = '#38bdf8';
             ctx.font = 'bold 8px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
             const scrollX = (frameCount * 1.4) % (W + 300) - 150;
-            ctx.fillText('★ HAPPY HOLIDAYS ★ 1V1 ARENA ★ FIRST TO 21 ★', scrollX, 239);
+            ctx.fillStyle='#ffdf89';ctx.fillText('★ MERRY CHRISTMAS ★ 1V1 ARENA ★ FIRST TO 21 ★', W/2, 239);
             const floorGrad = ctx.createLinearGradient(0, FLOOR, 0, H);
             floorGrad.addColorStop(0, theme.floor[0]);
             floorGrad.addColorStop(0.35, theme.floor[1]);
@@ -1400,8 +1476,13 @@
             ctx.lineWidth = 2;
             ctx.fillStyle = '#fef08a';
             ctx.fillRect(0, FLOOR, W, 4);
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(W / 2 - 3, FLOOR, 6, H - FLOOR);
+            ctx.fillStyle = '#e6e8d2';
+            ctx.fillRect(W / 2 - 2, FLOOR, 4, H - FLOOR);
+            // Inlaid holiday floor trim and ornaments, outside the collision geometry.
+            for(let x=0;x<W;x+=20){ctx.fillStyle=(x/20)%2?'#f4e8cd':'#b43845';ctx.fillRect(x,H-6,20,6);}
+            ctx.save();ctx.globalAlpha=.55;
+            for(const x of [225,735]){holidayStar(x,FLOOR+35,14,'#ffe5a7');}
+            ctx.restore();
             ctx.font = 'bold 8px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
             ctx.fillText('3PT', W / 2, FLOOR + 56);
@@ -1639,6 +1720,7 @@
                 if(p.isDunking&&side===face){const h=targetHoop(p),prog=Math.min(1,p.meter/.8);handX=cx+face*(18+prog*(Math.abs(h.rimX-cx)-18));handY=(p.y-8)+((h.rimY-4)-(p.y-8))*prog;}
                 else if(p.isShooting){handX=cx+face*(side===face?9:2);handY=p.y-6;}
                 else if(p.blockTimer>0&&side===face){handX=cx+face*26;handY=p.y-16;}
+                else if(!p.onGround && ball.holder && ball.holder!==p && (ball.holder.isShooting||ball.holder.isDunking) && Math.abs(cx-playerCenter(ball.holder))<100){handX=cx+side*17;handY=p.y-12;}
                 else if(ball.holder===p&&side===face){handX=cx+face*(p.w/2+7);handY=p.y+p.h*.42;}
                 const ex=(sx+handX)/2+side*3,ey=(sy+handY)/2;
                 pixelLimb(ctx,[[sx,sy],[ex,ey],[handX,handY]],7,c.skin);
@@ -1758,6 +1840,8 @@
                 ctx.beginPath();
                 ctx.arc(fx, fy - 5, 5.5, 0, Math.PI * 2);
                 ctx.fill();
+                ctx.fillStyle='#d43b4a';ctx.fillRect(fx-5,fy-15,9,7);ctx.fillRect(fx+2,fy-13,6,5);
+                ctx.fillStyle='#fff5df';ctx.fillRect(fx-6,fy-9,12,3);ctx.fillRect(fx+7,fy-10,3,3);
             });
 
             drawLavaWall();
