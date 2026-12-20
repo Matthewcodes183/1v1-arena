@@ -394,6 +394,12 @@
         #charOverlay.challenge-select .btn-row{position:sticky;bottom:0;z-index:3;background:#112b31;padding:4px 10px;border-radius:6px;}
         #charOverlay.challenge-select .btn-row button{padding:8px 12px;font-size:clamp(8px,1.1vw,12px);}
         @media(max-width:650px){#charOverlay.challenge-select .char-panels{grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:3px}#charOverlay.challenge-select .char-card{font-size:5px;padding:3px 1px}#charOverlay.challenge-select #p1CharOptions{gap:3px}#charOverlay.challenge-select .char-desc{min-height:0;padding:3px;font-size:5.5px}#charOverlay.challenge-select .btn-row button{padding:4px 8px}#charOverlay.challenge-select #p2CharOptions .char-card{padding:4px 2px!important}}
+        #difficultyOverlay{background:radial-gradient(ellipse at 50% 0%,#26534b,#101b31 65%);border-top:4px solid #f1dfb7;gap:clamp(5px,1.5vh,18px);justify-content:safe center;overflow-y:auto;}
+        #difficultyOverlay h1{color:#fff0b9;text-shadow:3px 3px #94324d;animation:none;}
+        .difficulty-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.3vw,12px);width:min(90%,570px);flex-shrink:0;}
+        .difficulty-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(3px,.9vw,10px);min-width:0;background:linear-gradient(150deg,#263b50,#111c30);border:2px solid var(--diff);border-radius:8px;box-shadow:0 4px 0 #081626;color:#e7f1fe;padding:clamp(7px,2vw,20px) 5px;font-family:inherit;text-align:center;cursor:pointer;}
+        .difficulty-card strong{font-size:clamp(10px,2.5vw,22px);color:var(--diff);}.difficulty-card span{font-size:clamp(5px,.9vw,9px);line-height:1.5;}.difficulty-card b{font-size:clamp(6px,1.2vw,12px);color:#ffdc80;line-height:1.5;}.difficulty-card.easy{--diff:#82e7a6}.difficulty-card.normal{--diff:#7dd3fc}.difficulty-card.hard{--diff:#fbbf6d}.difficulty-card.extreme{--diff:#f87192}.difficulty-card:hover,.difficulty-card:focus-visible{outline:2px solid #fff;outline-offset:2px;transform:translateY(-2px)}
+        @media(max-width:650px){#difficultyOverlay{padding:5px;gap:4px}.difficulty-card{padding:5px;gap:3px}#difficultyBackBtn{font-size:7px;padding:4px 10px}}
     </style>
 </head>
 <body>
@@ -441,6 +447,16 @@
             <button id="closeShopBtn" class="main-btn" style="background:#475569; border-color:#94a3b8; font-size:9px; padding:8px 16px;">BACK</button>
         </div>
 
+        <div id="difficultyOverlay" class="overlay" aria-label="CPU difficulty">
+            <h1 style="font-size:clamp(16px,3.5vw,29px);margin:0">CHOOSE DIFFICULTY</h1>
+            <div class="difficulty-grid">
+                <button class="difficulty-card easy" data-difficulty="easy"><strong>EASY</strong><span>Slower reactions &amp; more misses</span><b>WIN +25 COINS</b></button>
+                <button class="difficulty-card normal" data-difficulty="normal"><strong>NORMAL</strong><span>Balanced opponent</span><b>WIN +50 COINS</b></button>
+                <button class="difficulty-card hard" data-difficulty="hard"><strong>HARD</strong><span>Sharper defense &amp; shooting</span><b>WIN +75 COINS</b></button>
+                <button class="difficulty-card extreme" data-difficulty="extreme"><strong>EXTREME</strong><span>Fast reactions &amp; elite timing</span><b>WIN +100 COINS</b></button>
+            </div>
+            <button id="difficultyBackBtn" class="main-btn" style="background:#475569;border-color:#94a3b8;">BACK</button>
+        </div>
         <!-- Character Select Overlay -->
         <div id="charOverlay" class="overlay">
             <h1 style="font-size:16px;">SELECT PLAYERS</h1>
@@ -488,15 +504,15 @@
 
         const CHARACTERS = {
             ace:    { id:'ace', name:'ACE', tag:'ALL-AROUND', w:30, h:70, speed:8.0, jump:-12.2, green3:0.16, greenMid:0.20, rarity:'common', price:0, unlocked:true, color:'#2563eb', skin:'#f1c27d', desc:'FAST • BALANCED 3PT & MID' },
-            jax:    { id:'jax', name:'JAX', tag:'SCRAPPY', w:30, h:68, speed:7.4, jump:-12.0, green3:0.08, greenMid:0.18, rarity:'common', price:150, unlocked:false, color:'#475569', skin:'#f8b4b4', desc:'SCRAPPY • DECENT MID • WEAK 3PT' },
-            bruno:  { id:'bruno', name:'BRUNO', tag:'TANK DUNK', w:48, h:86, speed:4.8, jump:-11.2, green3:0.05, greenMid:0.16, rarity:'common', price:150, unlocked:false, color:'#52525b', skin:'#e0ac69', desc:'TANK • SOLID DUNK • TERRIBLE 3PT', canDunk:true },
-            damien: { id:'damien', name:'DAMIEN', tag:'AIRBALL', w:30, h:70, speed:8.0, jump:-12.2, green3:0.16, greenMid:0.18, rarity:'rare', price:400, unlocked:false, color:'#1c1917', skin:'#f1c27d', desc:'NORMAL SHOT • MISS AIRBALL • BRICKS DUNKS', canDunk:true },
-            adarsh: { id:'adarsh', name:'ADARSH', tag:'GODLY MID', w:36, h:76, speed:6.5, jump:-15.2, green3:0.00, greenMid:0.42, rarity:'rare', price:400, unlocked:false, color:'#dc2626', skin:'#c68642', desc:'FLYING JUMP • GODLY MID • NO 3PT' },
-            elijah: { id:'elijah', name:'ELIJAH J', tag:'STRICT 3PT', w:30, h:70, speed:8.4, jump:-12.2, green3:0.07, greenMid:0.18, rarity:'rare', price:500, unlocked:false, color:'#0ea5e9', skin:'#8B5A2B', desc:'FAST • STRICT 3S & DUNK • TRASH TALK', canDunk:true },
-            xander: { id:'xander', name:'XANDER', tag:'3PT SNIPER', w:42, h:68, speed:6.2, jump:-13.0, green3:0.40, greenMid:0.18, rarity:'mythic', price:900, unlocked:false, color:'#059669', skin:'#e0ac69', desc:'WIDE • MASSIVE 3PT • AVG MID' },
-            osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:1200, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • ELITE 3PT • ADARSH MID • DUNK', canDunk:true },
-            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1500, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
-            matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1500, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
+            jax:    { id:'jax', name:'JAX', tag:'SCRAPPY', w:30, h:68, speed:7.4, jump:-12.0, green3:0.08, greenMid:0.18, rarity:'common', price:75, unlocked:false, color:'#475569', skin:'#f8b4b4', desc:'SCRAPPY • DECENT MID • WEAK 3PT' },
+            bruno:  { id:'bruno', name:'BRUNO', tag:'TANK DUNK', w:48, h:86, speed:4.8, jump:-11.2, green3:0.05, greenMid:0.16, rarity:'common', price:75, unlocked:false, color:'#52525b', skin:'#e0ac69', desc:'TANK • SOLID DUNK • TERRIBLE 3PT', canDunk:true },
+            damien: { id:'damien', name:'DAMIEN', tag:'AIRBALL', w:30, h:70, speed:8.0, jump:-12.2, green3:0.16, greenMid:0.18, rarity:'rare', price:200, unlocked:false, color:'#1c1917', skin:'#f1c27d', desc:'NORMAL SHOT • MISS AIRBALL • BRICKS DUNKS', canDunk:true },
+            adarsh: { id:'adarsh', name:'ADARSH', tag:'GODLY MID', w:36, h:76, speed:6.5, jump:-15.2, green3:0.00, greenMid:0.42, rarity:'rare', price:200, unlocked:false, color:'#dc2626', skin:'#c68642', desc:'FLYING JUMP • GODLY MID • NO 3PT' },
+            elijah: { id:'elijah', name:'ELIJAH J', tag:'STRICT 3PT', w:30, h:70, speed:8.4, jump:-12.2, green3:0.07, greenMid:0.18, rarity:'rare', price:250, unlocked:false, color:'#0ea5e9', skin:'#8B5A2B', desc:'FAST • STRICT 3S & DUNK • TRASH TALK', canDunk:true },
+            xander: { id:'xander', name:'XANDER', tag:'3PT SNIPER', w:42, h:68, speed:6.2, jump:-13.0, green3:0.40, greenMid:0.18, rarity:'mythic', price:650, unlocked:false, color:'#059669', skin:'#e0ac69', desc:'WIDE • MASSIVE 3PT • AVG MID' },
+            osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:650, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • ELITE 3PT • ADARSH MID • DUNK', canDunk:true },
+            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
+            matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1000, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
             frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:350, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
             nutcracker:{id:'nutcracker',name:'NUTCRACKER',tag:'CHRISTMAS BOSS',w:42,h:88,speed:6.35,jump:-13.0,green3:.18,greenMid:.24,rarity:'christmas',price:0,unlocked:false,cpuOnly:true,canDunk:true,color:'#b81d3b',skin:'#e8b883',desc:'CHRISTMAS CPU ONLY • DEFEAT HIM TO EARN 25 SNOWBALLS'}
         };
@@ -530,6 +546,13 @@
         let tipCountdown=0, openingRebound=false;
         let checkUpState = null;
         let resetDelay = 0, pendingScorer = null;
+        const CPU_LEVELS={
+            easy:{label:'EASY',reward:25,speed:.79,aim:.58,think:[22,34],gap:78,wobble:65,jump:.014,rebound:.035,cooldown:75,shoot:.044,dist:205},
+            normal:{label:'NORMAL',reward:50,speed:.96,aim:.28,think:[11,19],gap:52,wobble:36,jump:.048,rebound:.085,cooldown:45,shoot:.065,dist:270},
+            hard:{label:'HARD',reward:75,speed:1.06,aim:.15,think:[6,11],gap:38,wobble:16,jump:.085,rebound:.15,cooldown:30,shoot:.085,dist:300},
+            extreme:{label:'EXTREME',reward:100,speed:1.13,aim:.075,think:[3,6],gap:26,wobble:8,jump:.13,rebound:.22,cooldown:18,shoot:.10,dist:335}
+        };
+        let cpuDifficulty='normal';
         let cpuAim = 0.8, bossTargetX=0, bossThink=0, bossJumpCooldown=0;
         let selected = { p1: 'ace', p2: 'ace' };
         let score1 = 0, score2 = 0;
@@ -643,6 +666,7 @@
         const titleOverlay = document.getElementById('titleOverlay');
         const shopOverlay = document.getElementById('shopOverlay');
         const charOverlay = document.getElementById('charOverlay');
+        const difficultyOverlay=document.getElementById('difficultyOverlay');
         const gameOverOverlay = document.getElementById('gameOverOverlay');
         const shopGrid = document.getElementById('shopGrid');
         const shopCoinCount = document.getElementById('shopCoinCount');
@@ -749,7 +773,7 @@
 
         function updateHud() {
             document.getElementById('p1ScoreHud').innerHTML = `<span>P1 · ${CHARACTERS[p1.charId].name}</span><strong>${score1}</strong>`;
-            document.getElementById('p2ScoreHud').innerHTML = `<span>${isVsCPU?'CPU':'P2'} · ${CHARACTERS[p2.charId].name}</span><strong>${score2}</strong>`;
+            document.getElementById('p2ScoreHud').innerHTML = `<span>${isVsCPU?(christmasChallenge?'CPU':'CPU '+CPU_LEVELS[cpuDifficulty].label):'P2'} · ${CHARACTERS[p2.charId].name}</span><strong>${score2}</strong>`;
         }
 
         function targetHoop(p) { return p.isP1 ? hoops[1] : hoops[0]; }
@@ -931,11 +955,11 @@
             if (score1 >= WIN_SCORE || score2 >= WIN_SCORE) {
                 gameOver = true; gameRunning = false;
                 const p1Won = score1 >= WIN_SCORE;
-                const reward = christmasChallenge?(p1Won?25:0):(isVsCPU?(p1Won?100:25):50);
+                const reward = christmasChallenge?(p1Won?25:0):(isVsCPU?(p1Won?CPU_LEVELS[cpuDifficulty].reward:0):50);
                 if(christmasChallenge)snowballs+=reward;else coins+=reward;
                 saveProgress();
                 document.getElementById('winnerText').textContent = `${p1Won ? CHARACTERS[p1.charId].name : CHARACTERS[p2.charId].name} WINS!`;
-                document.getElementById('rewardText').textContent = christmasChallenge?(p1Won?'+25 SNOWBALLS! · BALANCE '+snowballs:'NO SNOWBALLS · TRY AGAIN!'):`+${reward} COINS!`;
+                document.getElementById('rewardText').textContent = christmasChallenge?(p1Won?'+25 SNOWBALLS! · BALANCE '+snowballs:'NO SNOWBALLS · TRY AGAIN!'):(isVsCPU&&!p1Won?'NO COINS · TRY AGAIN!':`+${reward} COINS!`);
                 gameOverOverlay.classList.add('visible');
                 return;
             }
@@ -960,7 +984,7 @@
             if (p.blockTimer > 0) p.blockTimer--;
 
             if (!p.isShooting && !p.isDunking) {
-                const moveBoost = 1.06;
+                const moveBoost = 1.06 * (!p.isP1&&isVsCPU&&!christmasChallenge?CPU_LEVELS[cpuDifficulty].speed:1);
                 const desired = ((moveRight ? c.speed : 0) - (moveLeft ? c.speed : 0)) * moveBoost;
                 const ice=courtIndex===1;
                 const traction=ice ? (p.onGround ? (desired===0?.085:.19) : .12) : (p.onGround?.38:.16);
@@ -979,7 +1003,7 @@
 
             if (holdShoot && !p.shootHeld && ball.holder === p && !p.isShooting && !p.isDunking) {
                 p.meter = 0; p.meterDir = 1;
-                if (!p.isP1 && isVsCPU) cpuAim = .8 + (Math.random()-.5)*(christmasChallenge?.34:.18);
+                if (!p.isP1 && isVsCPU) cpuAim = Math.max(.05,Math.min(.98,.8 + (Math.random()-.5)*(christmasChallenge?.34:CPU_LEVELS[cpuDifficulty].aim)));
                 if (inDunkZone(p) && (!p.onGround || wantJump || p.charId === 'veer' || p.charId === 'matty' || p.charId === 'osman')) {
                     p.isDunking = true;
                     p.dunkProgress = 0;
@@ -1181,14 +1205,26 @@
                     if(--bossThink<=0){bossThink=8+Math.floor(Math.random()*11);bossTargetX=cpuHas?165+Math.random()*76:ball.holder===p1?Math.max(12,Math.min(W-p2.w-12,p1.x+p1.w+12+Math.random()*24)):ball.x-p2.w/2;}
                     targetX=bossTargetX;
                 }
+                if(!christmasChallenge){
+                    const level=CPU_LEVELS[cpuDifficulty];
+                    if(bossJumpCooldown>0)bossJumpCooldown--;
+                    if(--bossThink<=0){
+                        bossThink=level.think[0]+Math.floor(Math.random()*(level.think[1]-level.think[0]+1));
+                        const noise=(Math.random()-.5)*level.wobble;
+                        bossTargetX=cpuHas?Math.max(120,Math.min(310,220+noise)):ball.holder===p1?Math.max(12,Math.min(W-p2.w-12,playerCenter(p1)+level.gap-p2.w/2+noise)):ball.x-p2.w/2+noise;
+                    }
+                    targetX=bossTargetX;
+                }
                 const left = p2.x > targetX + 15;
                 const right = p2.x < targetX - 15;
                 const wall=lavaWall();
                 const avoidFire=courtIndex===2 && (wall.warning||wall.active) && Math.abs(p2.x+p2.w/2-wall.x)<90 && (wall.x-(p2.x+p2.w/2))*((left?-1:right?1:p2.vx))>=0;
                 let jump = p2.onGround && (avoidFire || (cpuHas ? Math.abs(p2.x - hoops[0].rimX)<190 && Math.random()<.035 : (ball.inFlight && Math.abs(ball.x-p2.x)<100 && ball.y<p2.y+20) || (p1.isShooting && Math.abs(p1.x-p2.x)<88 && Math.random()<.10)));
                 if(christmasChallenge&&!avoidFire){const close=Math.abs(playerCenter(p1)-playerCenter(p2));jump=p2.onGround&&bossJumpCooldown===0&&(cpuHas?Math.abs(p2.x-hoops[0].rimX)<100&&Math.random()<.045:(p1.isShooting&&close<90&&Math.random()<.045)||(ball.inFlight&&Math.abs(ball.x-playerCenter(p2))<75&&ball.y<p2.y+20&&Math.random()<.13));if(jump)bossJumpCooldown=42;}
+                const level=CPU_LEVELS[cpuDifficulty];
+                if(!christmasChallenge&&!avoidFire){const near=Math.abs(playerCenter(p1)-playerCenter(p2));jump=p2.onGround&&bossJumpCooldown===0&&(cpuHas?Math.abs(p2.x-hoops[0].rimX)<100&&Math.random()<level.jump*.35:(p1.isShooting&&near<100&&Math.random()<level.jump)||(ball.inFlight&&Math.abs(ball.x-playerCenter(p2))<85&&ball.y<p2.y+25&&Math.random()<level.rebound));if(jump)bossJumpCooldown=level.cooldown;}
                 const charging = p2.isShooting || p2.isDunking;
-                const shoot = cpuHas && (charging ? p2.meter < cpuAim : Math.abs(p2.x - hoops[0].rimX)<270 && Math.random()<.065);
+                const shoot = cpuHas && (charging ? p2.meter < cpuAim : Math.abs(p2.x - hoops[0].rimX)<(christmasChallenge?270:level.dist) && Math.random()<(christmasChallenge?.065:level.shoot));
                 updatePlayer(p2, left, right, jump, shoot);
             } else {
                 updatePlayer(p2, keys['ArrowLeft'], keys['ArrowRight'], keys['ArrowUp'], keys['KeyL']);
@@ -2080,12 +2116,15 @@
             titleOverlay.classList.remove('visible');renderCharSelect();charOverlay.classList.add('visible');
         });
         document.getElementById('btn1vCPU').addEventListener('click', () => {
-            christmasChallenge=false;isVsCPU = true;
-            document.getElementById('p2Label').textContent = 'CPU';
-            titleOverlay.classList.remove('visible');
-            renderCharSelect();
-            charOverlay.classList.add('visible');
+            christmasChallenge=false;isVsCPU=true;
+            titleOverlay.classList.remove('visible');difficultyOverlay.classList.add('visible');
         });
+        document.querySelectorAll('.difficulty-card').forEach(btn=>btn.addEventListener('click',()=>{
+            cpuDifficulty=btn.dataset.difficulty;christmasChallenge=false;isVsCPU=true;
+            document.getElementById('p2Label').textContent='CPU · '+CPU_LEVELS[cpuDifficulty].label;
+            difficultyOverlay.classList.remove('visible');renderCharSelect();charOverlay.classList.add('visible');
+        }));
+        document.getElementById('difficultyBackBtn').addEventListener('click',()=>{difficultyOverlay.classList.remove('visible');titleOverlay.classList.add('visible');});
         document.getElementById('btn1v1').addEventListener('click', () => {
             christmasChallenge=false;isVsCPU = false;
             document.getElementById('p2Label').textContent = 'P2';
@@ -2109,7 +2148,7 @@
         });
         document.getElementById('charBackBtn').addEventListener('click', () => {
             charOverlay.classList.remove('visible');
-            titleOverlay.classList.add('visible');
+            (isVsCPU&&!christmasChallenge?difficultyOverlay:titleOverlay).classList.add('visible');
         });
         document.getElementById('playBtn').addEventListener('click', startMatch);
         document.getElementById('rematchBtn').addEventListener('click', startMatch);
@@ -2124,7 +2163,7 @@
             statusBanner.textContent = '';
             gameOverOverlay.classList.remove('visible');
             charOverlay.classList.remove('visible');
-            shopOverlay.classList.remove('visible');
+            shopOverlay.classList.remove('visible');difficultyOverlay.classList.remove('visible');
             titleOverlay.classList.add('visible');
         });
 
