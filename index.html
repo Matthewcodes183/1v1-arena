@@ -340,6 +340,9 @@
         }
         #shopOverlay .shop-item{background:linear-gradient(145deg,#163a32,#101b2d 72%);box-shadow:inset 0 2px #80c7a133,0 5px 12px #0006}
         #shopOverlay .shop-item:nth-child(even){background:linear-gradient(145deg,#482031,#161c2c 72%)}
+        #titleOverlay #btnChristmas{background:linear-gradient(#b8efff,#207aa9);border:2px solid #f0fcff;color:#072c4b;font-size:clamp(8px,1.25vw,12px);padding:7px 14px;box-shadow:0 4px 0 #174e77,0 0 14px #75e6ff88;max-width:76%;line-height:1.5}
+        #titleOverlay #btnChristmas small{display:block;font-size:clamp(5px,.7vw,8px);color:#eafaFF;text-shadow:0 1px #16456b}
+        #titleOverlay{gap:clamp(4px,1.2vh,11px)}
         #shopOverlay .shop-item.christmas{border-color:#b7f4ff;background:linear-gradient(145deg,#164d6c,#16283d 70%);box-shadow:0 0 14px #5ee4ff, inset 0 0 20px #67e8f955;animation:frostCard 2.4s ease-in-out infinite}
         @keyframes frostCard{50%{box-shadow:0 0 22px #a5f3fc,inset 0 0 20px #a5f3fc66}}
         #shopOverlay{overflow-y:auto} #charOverlay{overflow-y:auto}
@@ -373,6 +376,10 @@
         @media(max-width:650px){#titleOverlay{gap:clamp(3px,1vw,6px)}#titleOverlay .holiday-santa{width:19%;right:1.3%;bottom:9%}#titleOverlay .holiday-tree.left{left:2%;width:17%;height:46%}#titleOverlay .holiday-presents{left:1%;width:17%;height:12%}#titleOverlay .ny-teaser{max-width:64%;margin-top:2px}#titleOverlay #newYearBtn{padding:5px 8px;gap:2px;font-size:7px}#titleOverlay .ny-note{padding:4px;font-size:6px}#titleOverlay h1{font-size:clamp(22px,7vw,45px)}#titleOverlay .title-badge{font-size:6px}}
         @media(max-height:420px) and (min-width:651px){#titleOverlay{gap:4px}#titleOverlay h1{font-size:clamp(25px,9vh,45px)}#titleOverlay #newYearBtn{padding:5px 10px;gap:2px;font-size:8px}#titleOverlay .title-badge{padding:4px 8px}#titleOverlay .main-btn,#titleOverlay .shop-btn{padding:7px 14px}}
 
+        #titleOverlay #btnChristmas{position:relative;z-index:2;flex-shrink:0;}
+        #titleOverlay{gap:clamp(3px,1vh,9px)}
+        @media(max-width:650px){#titleOverlay #btnChristmas{font-size:7px;padding:4px 8px;max-width:66%}#titleOverlay #btnChristmas small{font-size:5px}#titleOverlay{gap:3px}}
+        #shopOverlay .christmas .buy-btn{background:linear-gradient(#63cbe8,#21639b);font-size:6.5px;color:#f0fcff;border-color:#b5f5ff}
     </style>
 </head>
 <body>
@@ -400,6 +407,7 @@
                 <button id="btn1vCPU" class="main-btn">1vCPU</button>
                 <button id="btn1v1" class="main-btn" style="background:linear-gradient(180deg,#8b5cf6 0%,#5b21b6 100%); border-color:#ddd6fe; box-shadow:0 5px 0 #4c1d95, 0 0 20px rgba(139,92,246,0.45);">1v1 LOCAL</button>
             </div>
+            <button id="btnChristmas" class="main-btn">❄ CHRISTMAS CPU CHALLENGE <small>WIN +25 SNOWBALLS · BALANCE: <span id="homeSnowCount">0</span></small></button>
             <button id="btnShop" class="shop-btn" style="margin-top:4px;">★ BALLER SHOP ★</button>
             <div class="ny-teaser"><button id="newYearBtn" type="button" aria-expanded="false" aria-controls="newYearNote">NEW YEAR'S EVE UPDATE<small>COMING SOON</small></button><div id="newYearNote" class="ny-note" hidden role="status">Stay tuned for the New Year's Eve update!</div></div>
         </div>
@@ -408,7 +416,7 @@
         <div id="shopOverlay" class="overlay" style="justify-content: flex-start;">
             <h1 style="font-size:18px;">BALLER SHOP</h1>
             <div style="font-size:10px; color:#4ade80; border:2px solid #22c55e; padding:6px 12px; border-radius:6px;">
-                COINS: <span id="shopCoinCount">0</span>
+                COINS: <span id="shopCoinCount">0</span><span style="color:#b8f4ff;margin-left:14px;">❄ SNOWBALLS: <span id="shopSnowCount">0</span></span>
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center;">
                 <input id="cheatCodeInput" type="text" placeholder="CODE" maxlength="10" style="font-family:'Press Start 2P',monospace; font-size:9px; padding:7px; width:120px; text-align:center; border-radius:6px; border:2px solid #64748b; background:#0f172a; color:#fff;">
@@ -475,36 +483,40 @@
             osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:1200, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • ELITE 3PT • ADARSH MID • DUNK', canDunk:true },
             veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1500, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
             matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1500, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
-            frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:1500, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true }
+            frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:350, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
+            nutcracker:{id:'nutcracker',name:'NUTCRACKER',tag:'CHRISTMAS BOSS',w:42,h:88,speed:6.35,jump:-13.0,green3:.18,greenMid:.24,rarity:'christmas',price:0,unlocked:false,cpuOnly:true,canDunk:true,color:'#b81d3b',skin:'#e8b883',desc:'CHRISTMAS CPU ONLY • DEFEAT HIM TO EARN 25 SNOWBALLS'}
         };
 
         const RARITY_COLORS = {
             common: '#94a3b8', rare: '#3b82f6', mythic: '#a855f7', legendary: '#eab308', christmas: '#9deaff'
         };
 
-        let coins = 0;
+        let coins = 0, snowballs = 0;
         let unlockedChars = ['ace'];
         try {
             const sc = localStorage.getItem('ballerCoins');
+            snowballs=Math.max(0,parseInt(localStorage.getItem('ballerSnowballs'),10)||0);
             if (sc !== null) coins = parseInt(sc, 10) || 0;
             const su = JSON.parse(localStorage.getItem('ballerUnlocked'));
             if (Array.isArray(su)) unlockedChars = su;
         } catch(e) {}
-        unlockedChars.forEach(id => { if (CHARACTERS[id]) CHARACTERS[id].unlocked = true; });
+        unlockedChars.forEach(id => { if (CHARACTERS[id]&&!CHARACTERS[id].cpuOnly) CHARACTERS[id].unlocked = true; });
 
         function saveProgress() {
             try {
                 localStorage.setItem('ballerCoins', coins);
+                localStorage.setItem('ballerSnowballs',snowballs);
+                document.getElementById('homeSnowCount').textContent=snowballs;
                 localStorage.setItem('ballerUnlocked', JSON.stringify(unlockedChars));
             } catch(e) {}
         }
 
         // Game state
-        let isVsCPU = true, gameRunning = false, gameOver = false;
+        let isVsCPU = true, gameRunning = false, gameOver = false, christmasChallenge=false;
         let tipCountdown=0, openingRebound=false;
         let checkUpState = null;
         let resetDelay = 0, pendingScorer = null;
-        let cpuAim = 0.8;
+        let cpuAim = 0.8, bossTargetX=0, bossThink=0, bossJumpCooldown=0;
         let selected = { p1: 'ace', p2: 'ace' };
         let score1 = 0, score2 = 0;
         const COURTS = [
@@ -630,8 +642,10 @@
 
         function renderShop() {
             shopCoinCount.textContent = coins;
+            document.getElementById('shopSnowCount').textContent = snowballs;
             shopGrid.innerHTML = '';
-            Object.values(CHARACTERS).forEach(c => {
+            Object.values(CHARACTERS).filter(c=>!c.cpuOnly).forEach(c => {
+                const isSnow=c.rarity==='christmas';
                 const div = document.createElement('div');
                 div.className = `shop-item ${c.rarity}`;
                 div.innerHTML = `
@@ -639,14 +653,14 @@
                     <div class="portrait-slot"></div>
                     <div style="font-size:9px; color:#fff;">${c.name}</div>
                     <div style="font-size:5.5px; color:#94a3b8; text-align:center; line-height:1.4; min-height:22px;">${c.desc}</div>
-                    <button class="buy-btn" ${c.unlocked ? 'disabled' : ''}>${c.unlocked ? 'OWNED' : 'BUY ' + c.price}</button>
+                    <button class="buy-btn" ${c.unlocked ? 'disabled' : ''}>${c.unlocked ? 'OWNED' : 'BUY ' + c.price + (isSnow?' SNOWBALLS':'')}</button>
                 `;
                 div.querySelector('.portrait-slot').appendChild(makePortrait(c));
                 const btn = div.querySelector('button');
                 if (!c.unlocked) {
                     btn.addEventListener('click', () => {
-                        if (coins >= c.price) {
-                            coins -= c.price;
+                        if ((isSnow?snowballs:coins) >= c.price) {
+                            if(isSnow)snowballs-=c.price;else coins-=c.price;
                             c.unlocked = true;
                             if (!unlockedChars.includes(c.id)) unlockedChars.push(c.id);
                             saveProgress();
@@ -654,6 +668,8 @@
                             renderCharSelect();
                         } else {
                             btn.style.background = '#ef4444';
+                            const oldLabel=btn.textContent;btn.textContent=isSnow?'NEED '+(c.price-snowballs)+' MORE':'NOT ENOUGH COINS';
+                            setTimeout(()=>btn.textContent=oldLabel,850);
                             setTimeout(() => btn.style.background = '', 300);
                         }
                     });
@@ -666,14 +682,20 @@
             ['p1', 'p2'].forEach(pk => {
                 const box = document.getElementById(pk + 'CharOptions');
                 box.innerHTML = '';
-                Object.values(CHARACTERS).forEach(c => {
+                if(pk==='p2'&&christmasChallenge){
+                    const card=document.createElement('div');card.className='char-card christmas selected';card.style.gridColumn='1 / -1';card.style.padding='18px';card.innerHTML='<span style="color:#b8f4ff;">CPU ONLY · CHRISTMAS BOSS</span><div class="portrait-slot"></div><span>NUTCRACKER</span><span>DEFEAT FOR +25 SNOWBALLS</span>';card.querySelector('.portrait-slot').appendChild(makePortrait(CHARACTERS.nutcracker));box.appendChild(card);document.getElementById('p2CharDesc').textContent=CHARACTERS.nutcracker.desc;return;
+                }
+                if(christmasChallenge&&CHARACTERS[selected[pk]].rarity==='christmas')selected[pk]='ace';
+                if(!christmasChallenge&&!CHARACTERS[selected[pk]].unlocked)selected[pk]='ace';
+                Object.values(CHARACTERS).filter(c=>!c.cpuOnly&&(!christmasChallenge||c.rarity!=='christmas')).forEach(c => {
+                    const available=c.unlocked||christmasChallenge;
                     const btn = document.createElement('button');
-                    btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!c.unlocked ? 'locked' : ''} ${c.rarity}`;
+                    btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!available ? 'locked' : ''} ${c.rarity}`;
                     btn.style.borderBottom = `3px solid ${RARITY_COLORS[c.rarity]}`;
-                    btn.innerHTML = `<div class="portrait-slot"></div><span>${c.name}</span><span style="color:${RARITY_COLORS[c.rarity]}; font-size:5px;">${c.unlocked ? c.tag : 'LOCKED'}</span>`;
+                    btn.innerHTML = `<div class="portrait-slot"></div><span>${c.name}</span><span style="color:${RARITY_COLORS[c.rarity]}; font-size:5px;">${available ? c.tag : 'LOCKED'}</span>`;
                     btn.querySelector('.portrait-slot').appendChild(makePortrait(c));
                     btn.addEventListener('click', () => {
-                        if (!c.unlocked) return;
+                        if (!available) return;
                         selected[pk] = c.id;
                         document.getElementById(pk + 'CharDesc').textContent = c.desc;
                         renderCharSelect();
@@ -685,12 +707,12 @@
         }
 
         function startMatch() {
-            score1 = 0; score2 = 0; gameOver = false; gameRunning = true; round=1; setCourt(matchCount++%COURTS.length);
+            score1 = 0; score2 = 0; gameOver = false; gameRunning = true; bossThink=0;bossJumpCooldown=0; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
             popups.length = 0; particles.length = 0; rageBannerFrame=0; blizzardBannerFrame=0;
             Object.keys(keys).forEach(k => keys[k] = false);
             p1 = makePlayer(selected.p1, true);
-            p2 = makePlayer(selected.p2, false);
+            p2 = makePlayer(christmasChallenge?'nutcracker':selected.p2, false);
             // Equidistant starting spots and a neutral ball at center court.
             p1.x=W/2-108-p1.w/2; p2.x=W/2+108-p2.w/2;
             Object.assign(ball,{x:W/2,y:150,vx:0,vy:0,spin:0,holder:null,shooter:null,willMake:false,isThree:false,isAirball:false,inFlight:false,dropped:false,reboundLock:0});
@@ -892,11 +914,11 @@
             if (score1 >= WIN_SCORE || score2 >= WIN_SCORE) {
                 gameOver = true; gameRunning = false;
                 const p1Won = score1 >= WIN_SCORE;
-                const reward = isVsCPU ? (p1Won ? 100 : 25) : 50;
-                coins += reward;
+                const reward = christmasChallenge?(p1Won?25:0):(isVsCPU?(p1Won?100:25):50);
+                if(christmasChallenge)snowballs+=reward;else coins+=reward;
                 saveProgress();
                 document.getElementById('winnerText').textContent = `${p1Won ? CHARACTERS[p1.charId].name : CHARACTERS[p2.charId].name} WINS!`;
-                document.getElementById('rewardText').textContent = `+${reward} COINS!`;
+                document.getElementById('rewardText').textContent = christmasChallenge?(p1Won?'+25 SNOWBALLS! · BALANCE '+snowballs:'NO SNOWBALLS · TRY AGAIN!'):`+${reward} COINS!`;
                 gameOverOverlay.classList.add('visible');
                 return;
             }
@@ -940,7 +962,7 @@
 
             if (holdShoot && !p.shootHeld && ball.holder === p && !p.isShooting && !p.isDunking) {
                 p.meter = 0; p.meterDir = 1;
-                if (!p.isP1 && isVsCPU) cpuAim = .8 + (Math.random()-.5)*.18;
+                if (!p.isP1 && isVsCPU) cpuAim = .8 + (Math.random()-.5)*(christmasChallenge?.34:.18);
                 if (inDunkZone(p) && (!p.onGround || wantJump || p.charId === 'veer' || p.charId === 'matty' || p.charId === 'osman')) {
                     p.isDunking = true;
                     p.dunkProgress = 0;
@@ -1136,12 +1158,18 @@
 
             if (isVsCPU) {
                 const cpuHas = ball.holder === p2;
-                const targetX = cpuHas ? 220 : ball.holder === p1 ? p1.x + 46 : ball.x - p2.w/2;
+                let targetX = cpuHas ? 220 : ball.holder === p1 ? p1.x + 46 : ball.x - p2.w/2;
+                if(christmasChallenge){
+                    if(bossJumpCooldown>0)bossJumpCooldown--;
+                    if(--bossThink<=0){bossThink=8+Math.floor(Math.random()*11);bossTargetX=cpuHas?165+Math.random()*76:ball.holder===p1?Math.max(12,Math.min(W-p2.w-12,p1.x+p1.w+12+Math.random()*24)):ball.x-p2.w/2;}
+                    targetX=bossTargetX;
+                }
                 const left = p2.x > targetX + 15;
                 const right = p2.x < targetX - 15;
                 const wall=lavaWall();
                 const avoidFire=courtIndex===2 && (wall.warning||wall.active) && Math.abs(p2.x+p2.w/2-wall.x)<90 && (wall.x-(p2.x+p2.w/2))*((left?-1:right?1:p2.vx))>=0;
-                const jump = p2.onGround && (avoidFire || (cpuHas ? Math.abs(p2.x - hoops[0].rimX)<190 && Math.random()<.035 : (ball.inFlight && Math.abs(ball.x-p2.x)<100 && ball.y<p2.y+20) || (p1.isShooting && Math.abs(p1.x-p2.x)<88 && Math.random()<.10)));
+                let jump = p2.onGround && (avoidFire || (cpuHas ? Math.abs(p2.x - hoops[0].rimX)<190 && Math.random()<.035 : (ball.inFlight && Math.abs(ball.x-p2.x)<100 && ball.y<p2.y+20) || (p1.isShooting && Math.abs(p1.x-p2.x)<88 && Math.random()<.10)));
+                if(christmasChallenge&&!avoidFire){const close=Math.abs(playerCenter(p1)-playerCenter(p2));jump=p2.onGround&&bossJumpCooldown===0&&(cpuHas?Math.abs(p2.x-hoops[0].rimX)<100&&Math.random()<.045:(p1.isShooting&&close<90&&Math.random()<.045)||(ball.inFlight&&Math.abs(ball.x-playerCenter(p2))<75&&ball.y<p2.y+20&&Math.random()<.13));if(jump)bossJumpCooldown=42;}
                 const charging = p2.isShooting || p2.isDunking;
                 const shoot = cpuHas && (charging ? p2.meter < cpuAim : Math.abs(p2.x - hoops[0].rimX)<270 && Math.random()<.065);
                 updatePlayer(p2, left, right, jump, shoot);
@@ -1633,6 +1661,9 @@
         }
         function pixelHead(g,c,x,y,face,eyesX=0,eyesY=0){
             g.save();g.translate(Math.round(x/2)*2,Math.round(y/2)*2);
+            if(c.id==='nutcracker'){
+                pixel(g,-14,-15,28,30,'#102133');pixel(g,-12,-12,24,25,'#deb37e');pixel(g,-14,-8,4,16,'#f1c895');pixel(g,10,-8,4,16,'#b0794c');pixel(g,-13,-4,26,4,'#482c31');pixel(g,-10,0,7,5,'#f8f8fc');pixel(g,4,0,7,5,'#f8f8fc');pixel(g,-7,1,3,4,'#172c42');pixel(g,6,1,3,4,'#172c42');pixel(g,-3,3,6,5,'#c28a5e');pixel(g,-11,5,8,5,'#271e28');pixel(g,3,5,8,5,'#271e28');pixel(g,-7,10,14,7,'#102133');pixel(g,-5,11,10,4,'#fff1d8');for(let j=-3;j<5;j+=4)pixel(g,j,11,2,4,'#ab7a54');pixel(g,-16,-20,32,6,'#17243d');pixel(g,-11,-34,22,15,'#213958');pixel(g,-9,-32,5,11,'#395b80');pixel(g,-11,-23,22,4,'#dcb350');pixel(g,-3,-31,6,8,'#f6d57a');pixel(g,-1,-30,2,5,'#ad233c');pixel(g,-16,-19,32,2,'#f5d373');g.restore();return;
+            }
             // A stepped silhouette, extra-large face, and limited original character palette.
             pixel(g,-12,-17,24,34,'#101320');
             pixel(g,-16,-13,32,26,'#101320');
@@ -1783,7 +1814,8 @@
             pixel(ctx,bx-5,shoulder,10,3,'#f5c660');
             pixel(ctx,bx-2,shoulder+3,4,3,'#f5c660');
             if(c.id==='osman'){pixel(ctx,bx-shoulderWidth,shoulder+2,6,9,'#b3995d');pixel(ctx,bx+shoulderWidth-6,shoulder+2,6,9,'#b3995d');pixel(ctx,bx-shoulderWidth+1,shoulder+4,4,2,'#ffffff');pixel(ctx,bx+shoulderWidth-5,shoulder+4,4,2,'#ffffff');}
-            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffffff';ctx.fillText(c.name[0],bx,shoulder+15);
+            if(c.id==='nutcracker'){pixel(ctx,bx-shoulderWidth,shoulder,8,5,'#f5c85b');pixel(ctx,bx+shoulderWidth-8,shoulder,8,5,'#f5c85b');for(let n=0;n<3;n++){pixel(ctx,bx-8,shoulder+7+n*7,16,2,'#ffd975');pixel(ctx,bx-2,shoulder+7+n*7,4,3,'#fff0b4');}}
+            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffffff';if(c.id!=='nutcracker')ctx.fillText(c.name[0],bx,shoulder+15);
             // Arms bend to match actual possession, shooting and blocking states.
             for(const side of [-1,1]){
                 const sx=bx+side*shoulderWidth,sy=shoulder+5;
@@ -2025,15 +2057,20 @@
         window.addEventListener('keyup',e=>{keys[e.code]=false;if(gameRunning&&playKeys.has(e.code))e.preventDefault();});
         window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
 
+        document.getElementById('btnChristmas').addEventListener('click',()=>{
+            christmasChallenge=true;isVsCPU=true;
+            document.getElementById('p2Label').textContent='CHRISTMAS CPU';
+            titleOverlay.classList.remove('visible');renderCharSelect();charOverlay.classList.add('visible');
+        });
         document.getElementById('btn1vCPU').addEventListener('click', () => {
-            isVsCPU = true;
+            christmasChallenge=false;isVsCPU = true;
             document.getElementById('p2Label').textContent = 'CPU';
             titleOverlay.classList.remove('visible');
             renderCharSelect();
             charOverlay.classList.add('visible');
         });
         document.getElementById('btn1v1').addEventListener('click', () => {
-            isVsCPU = false;
+            christmasChallenge=false;isVsCPU = false;
             document.getElementById('p2Label').textContent = 'P2';
             titleOverlay.classList.remove('visible');
             renderCharSelect();
@@ -2078,14 +2115,15 @@
             const input = document.getElementById('cheatCodeInput');
             const msg = document.getElementById('cheatCodeMsg');
             if (input.value.trim() === '1424') {
-                unlockedChars = Object.keys(CHARACTERS);
-                Object.values(CHARACTERS).forEach(c => c.unlocked = true);
+                const regular=Object.values(CHARACTERS).filter(c=>!c.cpuOnly&&c.rarity!=='christmas');
+                unlockedChars=[...new Set([...unlockedChars,...regular.map(c=>c.id)])];
+                regular.forEach(c=>c.unlocked=true);
                 saveProgress();
                 renderShop();
                 renderCharSelect();
                 input.value = '';
                 msg.style.color = '#4ade80';
-                msg.textContent = 'ALL CHARACTERS UNLOCKED!';
+                msg.textContent = 'REGULAR CHARACTERS UNLOCKED! CHRISTMAS CHARACTERS REQUIRE SNOWBALLS.';
             } else {
                 msg.style.color = '#ef4444';
                 msg.textContent = 'INVALID CODE';
@@ -2098,6 +2136,7 @@
         });
 
         window.onload = function() {
+            document.getElementById('homeSnowCount').textContent=snowballs;
             renderCharSelect();
             loop();
         };
