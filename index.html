@@ -380,6 +380,20 @@
         #titleOverlay{gap:clamp(3px,1vh,9px)}
         @media(max-width:650px){#titleOverlay #btnChristmas{font-size:7px;padding:4px 8px;max-width:66%}#titleOverlay #btnChristmas small{font-size:5px}#titleOverlay{gap:3px}}
         #shopOverlay .christmas .buy-btn{background:linear-gradient(#63cbe8,#21639b);font-size:6.5px;color:#f0fcff;border-color:#b5f5ff}
+        /* Christmas challenge has ten visible, selectable regular players and one fixed boss. */
+        #charOverlay.challenge-select{justify-content:flex-start;justify-content:safe center;overflow-y:auto;overflow-x:hidden;gap:clamp(5px,1.2vh,12px);padding:clamp(6px,1.4vw,16px);}
+        #charOverlay.challenge-select > *{flex-shrink:0;}
+        #charOverlay.challenge-select .char-panels{display:grid;grid-template-columns:minmax(0,2.8fr) minmax(0,1fr);align-items:stretch;gap:9px;width:100%;max-width:880px;}
+        #charOverlay.challenge-select .char-panel{min-width:0;max-width:100%;padding:clamp(4px,1vw,10px);gap:5px;}
+        #charOverlay.challenge-select #p1CharOptions{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;}
+        #charOverlay.challenge-select #p2CharOptions{display:block;}
+        #charOverlay.challenge-select .char-card{min-width:0;min-height:0;white-space:normal;overflow-wrap:anywhere;text-align:center;gap:3px;padding:5px 2px;}
+        #charOverlay.challenge-select #p2CharOptions .char-card{padding:8px 3px!important;}
+        #charOverlay.challenge-select .player-portrait{width:clamp(23px,3.8vw,40px);height:clamp(23px,3.8vw,40px);}
+        #charOverlay.challenge-select #p1CharOptions .char-card.selected{outline:2px solid #fef08a;outline-offset:-2px;}
+        #charOverlay.challenge-select .btn-row{position:sticky;bottom:0;z-index:3;background:#112b31;padding:4px 10px;border-radius:6px;}
+        #charOverlay.challenge-select .btn-row button{padding:8px 12px;font-size:clamp(8px,1.1vw,12px);}
+        @media(max-width:650px){#charOverlay.challenge-select .char-panels{grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:3px}#charOverlay.challenge-select .char-card{font-size:5px;padding:3px 1px}#charOverlay.challenge-select #p1CharOptions{gap:3px}#charOverlay.challenge-select .char-desc{min-height:0;padding:3px;font-size:5.5px}#charOverlay.challenge-select .btn-row button{padding:4px 8px}#charOverlay.challenge-select #p2CharOptions .char-card{padding:4px 2px!important}}
     </style>
 </head>
 <body>
@@ -679,15 +693,18 @@
         }
 
         function renderCharSelect() {
+            charOverlay.classList.toggle('challenge-select',christmasChallenge);
             ['p1', 'p2'].forEach(pk => {
                 const box = document.getElementById(pk + 'CharOptions');
                 box.innerHTML = '';
                 if(pk==='p2'&&christmasChallenge){
                     const card=document.createElement('div');card.className='char-card christmas selected';card.style.gridColumn='1 / -1';card.style.padding='18px';card.innerHTML='<span style="color:#b8f4ff;">CPU ONLY · CHRISTMAS BOSS</span><div class="portrait-slot"></div><span>NUTCRACKER</span><span>DEFEAT FOR +25 SNOWBALLS</span>';card.querySelector('.portrait-slot').appendChild(makePortrait(CHARACTERS.nutcracker));box.appendChild(card);document.getElementById('p2CharDesc').textContent=CHARACTERS.nutcracker.desc;return;
                 }
-                if(christmasChallenge&&CHARACTERS[selected[pk]].rarity==='christmas')selected[pk]='ace';
+                if(christmasChallenge&&selected[pk]==='frostbite')selected[pk]='ace';
                 if(!christmasChallenge&&!CHARACTERS[selected[pk]].unlocked)selected[pk]='ace';
-                Object.values(CHARACTERS).filter(c=>!c.cpuOnly&&(!christmasChallenge||c.rarity!=='christmas')).forEach(c => {
+                const roster=Object.values(CHARACTERS).filter(c=>!c.cpuOnly&&(!christmasChallenge||c.id!=='frostbite'));
+                if(christmasChallenge&&pk==='p1')roster.sort((a,b)=>Number(b.id==='matty')-Number(a.id==='matty'));
+                roster.forEach(c => {
                     const available=c.unlocked||christmasChallenge;
                     const btn = document.createElement('button');
                     btn.className = `char-card ${selected[pk] === c.id ? 'selected' : ''} ${!available ? 'locked' : ''} ${c.rarity}`;
