@@ -680,11 +680,14 @@
             const cx = p.x + p.w / 2;
             return p.isP1 ? cx < W / 2 : cx > W / 2;
         }
+        function dunkRange(p) {
+            return ['veer','matty','osman'].includes(p.charId) ? 145 : 125;
+        }
         function inDunkZone(p) {
             const c = CHARACTERS[p.charId];
             if (!c.canDunk) return false;
             const h = targetHoop(p);
-            const range = (p.charId === 'veer' || p.charId === 'matty' || p.charId === 'osman') ? 195 : 170;
+            const range = dunkRange(p);
             return Math.abs((p.x + p.w / 2) - h.rimX) < range;
         }
 
@@ -1502,7 +1505,7 @@
             if (ball.holder && CHARACTERS[ball.holder.charId].canDunk) {
                 const holder = ball.holder;
                 const h = targetHoop(holder);
-                const range = (holder.charId === 'veer' || holder.charId === 'matty' || holder.charId === 'osman') ? 195 : 170;
+                const range = dunkRange(holder);
                 const isInZone = inDunkZone(holder);
                 const startX = holder.isP1 ? h.rimX - range : h.rimX;
                 ctx.save();
