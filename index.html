@@ -511,7 +511,7 @@
             elijah: { id:'elijah', name:'ELIJAH J', tag:'STRICT 3PT', w:30, h:70, speed:8.4, jump:-12.2, green3:0.07, greenMid:0.18, rarity:'rare', price:250, unlocked:false, color:'#0ea5e9', skin:'#8B5A2B', desc:'FAST • STRICT 3S & DUNK • TRASH TALK', canDunk:true },
             xander: { id:'xander', name:'XANDER', tag:'3PT SNIPER', w:42, h:68, speed:6.2, jump:-13.0, green3:0.40, greenMid:0.18, rarity:'mythic', price:650, unlocked:false, color:'#059669', skin:'#e0ac69', desc:'WIDE • MASSIVE 3PT • AVG MID' },
             osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:650, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • ELITE 3PT • ADARSH MID • DUNK', canDunk:true },
-            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK • NIKA TRANSFORMATION: DOWN 7, ENDS AT 3', canDunk:true },
+            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK • NIKA TRANSFORMATION: DOWN 7, ENDS AT 3 • ROLLING DASH & SPRING BOUNCES', canDunk:true },
             matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1000, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
             frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:200, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
             santa: { id:'santa', name:'SANTA', tag:'SLEIGH RIDE', w:44, h:86, speed:4.6, jump:-12.8, green3:0.16, greenMid:0.28, rarity:'christmas', price:350, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'MATTY 3PT • SOLID MID • G/K: SLEIGH RIDE (3 BASKETS • 2 USES • 45s COOLDOWN) • FAST & UNBLOCKABLE DUNKS', canDunk:true },
@@ -1052,16 +1052,22 @@
                     showStatus(p.isP1 ? 'CHECK UP! P1 PRESS [1] TO PASS' : (isVsCPU ? 'CPU CHECKING UP...' : 'CHECK UP! P2 PRESS [0] TO PASS'), 0);
         }
 
+        function nikaActive(p){return !!p && p.charId==='veer' && p.rage;}
+        function nikaRolling(p){return nikaActive(p) && ball.holder===p && !p.isShooting && !p.isDunking;}
+        function nikaCourt(){return nikaActive(p1)||nikaActive(p2);}
+        function springBurst(x,y){
+            for(let i=0;i<8;i++)particles.push({x:x+(Math.random()-.5)*18,y:y-2,vx:(Math.random()-.5)*4,vy:-1.8-Math.random()*2.8,color:i%2?'#f8fafc':'#a5e6ff',size:3+Math.random()*2,life:15});
+        }
         function updatePlayer(p, moveLeft, moveRight, wantJump, holdShoot) {
             const c = CHARACTERS[p.charId];
             if (p.trashTimer > 0) p.trashTimer--;
             if (p.blockTimer > 0) p.blockTimer--;
 
             if (!p.isShooting && !p.isDunking) {
-                const moveBoost = 1.06 * (!p.isP1&&isVsCPU&&!christmasChallenge?CPU_LEVELS[cpuDifficulty].speed:1) * (p.sleighLeft>0?1.75:1);
+                const moveBoost = 1.06 * (!p.isP1&&isVsCPU&&!christmasChallenge?CPU_LEVELS[cpuDifficulty].speed:1) * (p.sleighLeft>0?1.75:1) * (nikaRolling(p)?1.18:1);
                 const desired = ((moveRight ? c.speed : 0) - (moveLeft ? c.speed : 0)) * moveBoost;
                 const ice=courtIndex===1;
-                const traction=ice ? (p.onGround ? (desired===0?.085:.19) : .12) : (p.onGround?.38:.16);
+                const traction=ice ? (p.onGround ? (desired===0?.085:.19) : .12) : (p.onGround?(nikaRolling(p)&&desired!==0?.29:.38):.16);
                 p.vx += (desired - p.vx) * traction;
                 if (Math.abs(p.vx) < .08) p.vx = 0;
                 if (p.vx > 0) p.facing = 1;
@@ -1071,7 +1077,7 @@
             }
 
             if (wantJump && !p.jumpHeld && p.onGround && !p.isShooting && !p.isDunking) {
-                p.vy = c.jump;
+                p.vy = c.jump * (nikaActive(p)?1.16:1);
                 p.onGround = false;
             }
 
@@ -1165,8 +1171,14 @@
                 p.y += p.vy;
                 if (p.y + p.h >= FLOOR) {
                     p.y = FLOOR - p.h;
-                    p.vy = 0;
-                    p.onGround = true;
+                    // One elastic landing hop; low-energy contacts settle naturally.
+                    if(nikaActive(p) && !p.onGround && p.vy>9){
+                        p.vy=-Math.min(7.2,p.vy*.48);p.onGround=false;springBurst(playerCenter(p),FLOOR);
+                    }else{p.vy=0;p.onGround=true;}
+                }
+                if(nikaRolling(p)&&Math.abs(p.vx)>.5){
+                    p.nikaWheelAngle=(p.nikaWheelAngle||0)+p.vx/8;
+                    if(p.onGround&&frameCount%5===0)particles.push({x:playerCenter(p)-p.facing*14,y:FLOOR-4,vx:-p.facing*2.2,vy:-.6,color:'#e9f8ff',size:4,life:11});
                 }
             }
 
@@ -1331,10 +1343,12 @@
                     : (h.isShooting ? h.y - 6 : h.y + h.h * 0.42);
 
                 if (isMoving && !h.isShooting && !h.isDunking) {
-                    const phase = Math.sin(frameCount * 0.32);
-                    const bounce = Math.abs(phase);
+                    const elastic=nikaRolling(h);
+                    const phase = Math.sin(frameCount * (elastic?.24:.32));
+                    const bounce = elastic?1-Math.pow(Math.abs(phase),.68):Math.abs(phase);
+                    const apex=elastic?handY-22:handY;
                     ball.x = handX;
-                    ball.y = handY + bounce * (FLOOR - ball.r - handY);
+                    ball.y = apex + bounce * (FLOOR - ball.r - apex);
                     if (bounce > 0.94 && frameCount % 4 === 0) {
                         particles.push({
                             x: ball.x,
@@ -1371,8 +1385,10 @@
                 }
                 if (ball.y + ball.r > FLOOR) {
                     ball.y = FLOOR - ball.r;
-                    ball.vy *= -0.62;
+                    const impact=ball.vy;
+                    ball.vy *= nikaCourt()?-.87:-.62;
                     ball.vx *= 0.88;
+                    if(nikaCourt()&&impact>4)springBurst(ball.x,FLOOR);
                     if(ball.inFlight)frostMiss(ball.shooter);
                     ball.inFlight = false;
                 }
@@ -1432,7 +1448,7 @@
                         ball.dropped = false;
                         const awayDir = -ball.shotDir;
                         ball.vx = awayDir * (1.8 + Math.random() * 1.2);
-                        ball.vy = -3.4 - Math.random() * 1.2;
+                        ball.vy = nikaCourt()?-8-Math.random()*1.5:-3.4-Math.random()*1.2;
                         ball.reboundLock=5;
                         ball.spin = awayDir * 0.45;
                         popups.push({ x: h.rimX, y: h.rimY - 24, text: 'CLANK!', color: '#f97316', life: 45 });
@@ -1937,8 +1953,9 @@
             const foot=p.y+p.h, hip=foot-Math.max(21,p.h*.27),shoulder=p.y+Math.max(20,p.h*.29);
             const shoulderWidth=Math.max(13,p.w*.49),waist=Math.max(10,p.w*.38);
             const air=!p.onGround, run=p.onGround&&Math.abs(p.vx)>.4;
-            const stride=run?Math.sin(frameCount*.39)*11:0;
-            const lean=run?face*4:0;const bx=cx+lean;
+            const rolling=run&&nikaRolling(p);
+            const stride=run&&!rolling?Math.sin(frameCount*.39)*11:0;
+            const lean=run?face*(rolling?7:4):0;const bx=cx+lean;
             ctx.save();
             const shScale=Math.max(.4,1-(FLOOR-foot)/280);
             ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(cx,FLOOR+3,p.w*.72*shScale,6*shScale,0,0,Math.PI*2);ctx.fill();
@@ -1946,7 +1963,20 @@
             if(c.id==='santa'&&p.sleighLeft>0){drawSantaSleigh(p,cx,foot,face);drawReindeerDunk(p,cx,foot,face,true);}else if(c.id==='santa'&&p.isDunking)drawReindeerDunk(p,cx,foot,face);
             if(c.id==='frostbite'){frostSprite(ctx,cx,foot,face,stride,{isShooting:p.isShooting,isDunking:p.isDunking,blockTimer:p.blockTimer,holding:ball.holder===p});}else{
             // Rear and front legs: intentionally distinct animated poses.
-            for(const side of [-1,1]){
+            if(rolling){
+                // Spinning, rubbery shoe wheels with motion streaks and curved spokes.
+                for(let i=0;i<3;i++)pixel(ctx,cx-face*(18+i*9)-5,foot-8-i*3,13,2,i===0?'#f8fafc':'#99dfff');
+                for(const side of [-1,1]){
+                    const wx=cx+side*9,wy=foot-9;
+                    pixelLimb(ctx,[[cx+side*waist*.56,hip],[wx+face*4,wy-14],[wx,wy]],8,c.skin);
+                    ctx.save();ctx.translate(wx,wy);ctx.rotate(p.nikaWheelAngle||0);
+                    ctx.fillStyle='#f8fafc';ctx.strokeStyle='#567caa';ctx.lineWidth=2.5;
+                    ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+                    ctx.strokeStyle='#8acfe8';ctx.lineWidth=2;
+                    for(let n=0;n<4;n++){ctx.rotate(Math.PI/2);ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(6,-2,0,-8);ctx.stroke();}
+                    ctx.restore();
+                }
+            }else for(const side of [-1,1]){
                 const hx=cx+side*waist*.56;
                 const offset=side*stride;
                 const kick=p.isDunking?(side===1?17:8):air?(side===1?8:3):0;
@@ -2122,6 +2152,7 @@
 
             ctx.save();
             ctx.translate(ball.x, ball.y);
+            if(nikaCourt()&&ball.y+ball.r>FLOOR-5){ctx.scale(1.18,.82);}else if(nikaCourt()&&!ball.holder&&Math.abs(ball.vy)>6){ctx.scale(.94,1.08);}
             ctx.rotate(ball.spin);
             const bGrad = ctx.createRadialGradient(-3, -4, 1, 0, 0, ball.r);
             bGrad.addColorStop(0, '#fdba74');
