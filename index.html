@@ -514,7 +514,7 @@
             veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
             matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1000, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
             frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:350, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
-            santa: { id:'santa', name:'SANTA', tag:'HOLIDAY POWER', w:44, h:86, speed:5.8, jump:-12.8, green3:0.16, greenMid:0.34, rarity:'christmas', price:450, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'LIMITED EDITION • STRONG MID-RANGE • SOLID DUNKS • AVERAGE 3PT', canDunk:true },
+            santa: { id:'santa', name:'SANTA', tag:'HOLIDAY POWER', w:44, h:86, speed:5.8, jump:-12.8, green3:0.16, greenMid:0.28, rarity:'christmas', price:450, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'LIMITED EDITION • MATTY 3PT • SOLID MID • REINDEER DUNK', canDunk:true },
             nutcracker:{id:'nutcracker',name:'NUTCRACKER',tag:'CHRISTMAS BOSS',w:42,h:88,speed:6.35,jump:-13.0,green3:.18,greenMid:.24,rarity:'christmas',price:0,unlocked:false,cpuOnly:true,canDunk:true,color:'#b81d3b',skin:'#e8b883',desc:'CHRISTMAS CPU ONLY • DEFEAT HIM TO EARN 25 SNOWBALLS'}
         };
 
@@ -871,7 +871,7 @@
                 p.vy = 1;
                 if (hitGreen) {
                     ball.x = h.rimX; ball.y = h.rimY;
-                    scoreBucket(p, 2, p.charId === 'elijah' ? 'TOMAHAWK! +2' : (p.charId === 'matty' ? 'BACK SCRATCH! +2' : 'DUNK! +2'));
+                    scoreBucket(p, 2, p.charId === 'elijah' ? 'TOMAHAWK! +2' : (p.charId === 'matty' ? 'BACK SCRATCH! +2' : p.charId==='santa' ? 'REINDEER SLAM! +2' : 'DUNK! +2'));
                 } else {
                     ball.x = h.rimX; ball.y = h.rimY - 5;
                     ball.inFlight=false;ball.reboundLock=5;
@@ -1028,7 +1028,7 @@
                             life: 24 + Math.random() * 14
                         });
                     }
-                    popups.push({ x: padX, y: FLOOR - 18, text: 'TAKEOFF!', color: '#38bdf8', life: 28 });
+                    popups.push({ x: padX, y: FLOOR - 18, text: p.charId==='santa'?'REINDEER TAKEOFF!':'TAKEOFF!', color: p.charId==='santa'?'#fcd875':'#38bdf8', life: 28 });
                 } else {
                     p.isShooting = true;
                     p.hangTimer = 18;
@@ -1833,6 +1833,23 @@
             ctx.fillStyle='#ffca6a';ctx.fillText('BUTTER CHICKEN RAGE ACTIVATED',W/2,y+40);
             ctx.restore();
         }
+        // Decorative companion follows Santa's normal dunk arc without changing physics.
+        function drawReindeerDunk(p,cx,foot,face){
+            const g=ctx,t=frameCount,hop=Math.sin(t*.31)*4;
+            g.save();g.translate(cx-face*47,Math.min(FLOOR-30,foot-13)+hop);g.scale(face,1);
+            for(let i=0;i<5;i++){const x=-40-i*9,y=6+Math.sin(t*.19+i)*8;g.globalAlpha=1-i*.15;pixel(g,x-3,y,6,2,'#fcd575');pixel(g,x-1,y-2,2,6,'#fff4cc');}g.globalAlpha=1;
+            pixelLimb(g,[[-23,1],[-33,-6],[-37,-8]],7,'#b27440');
+            for(const [i,x] of [-18,-9,10,19].entries()){
+                const wave=Math.sin(t*.32+i*1.6)*9,end=x+wave-6,yy=24+Math.abs(wave)*.35;
+                pixelLimb(g,[[x,7],[x+wave*.4,15],[end,yy]],5,i%2?'#b77741':'#79502e');pixel(g,end-4,yy-1,9,5,'#30242a');
+            }
+            pixel(g,-28,-11,55,25,'#241d29');pixel(g,-25,-13,47,25,'#a36a38');pixel(g,-23,-16,41,23,'#bc8247');pixel(g,-19,-12,32,5,'#e3aa67');pixel(g,-20,6,33,6,'#e3b782');
+            pixel(g,3,-14,7,27,'#b51f3c');pixel(g,5,-14,3,26,'#ef5162');pixel(g,3,4,7,5,'#fcd36c');pixel(g,5,10,4,4,'#ffea9b');
+            pixelLimb(g,[[15,-2],[22,-19],[27,-25]],13,'#a36a38');pixel(g,17,-31,26,23,'#241d29');pixel(g,19,-29,22,19,'#bc8247');pixel(g,28,-18,20,12,'#241d29');pixel(g,29,-16,17,9,'#e5b982');pixel(g,42,-19,9,9,'#ff3548');pixel(g,44,-18,4,3,'#fff1d5');pixel(g,31,-25,6,6,'#fff5dc');pixel(g,34,-24,3,4,'#191c26');
+            pixel(g,13,-33,10,7,'#241d29');pixel(g,15,-32,8,4,'#d39a62');pixel(g,34,-35,8,8,'#9f6137');
+            for(const x of [21,34]){pixelLimb(g,[[x,-29],[x-3,-41],[x+1,-50]],4,'#d8be8b');pixelLimb(g,[[x-2,-39],[x-10,-45]],3,'#d8be8b');pixelLimb(g,[[x-1,-44],[x+7,-47]],3,'#d8be8b');}
+            g.restore();
+        }
         function drawPlayer(p) {
             drawRageAura(p);
             drawBlizzardAura(p);
@@ -1848,6 +1865,7 @@
             const shScale=Math.max(.4,1-(FLOOR-foot)/280);
             ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(cx,FLOOR+3,p.w*.72*shScale,6*shScale,0,0,Math.PI*2);ctx.fill();
             if(p.isDunking&&p.dunkTrail){p.dunkTrail.forEach((tr,i)=>{ctx.globalAlpha=(i+1)*.045;pixel(ctx,tr.x,tr.y+8,tr.w,tr.h*.65,'#f8b43d');});ctx.globalAlpha=1;}
+            if(c.id==='santa'&&p.isDunking)drawReindeerDunk(p,cx,foot,face);
             if(c.id==='frostbite'){frostSprite(ctx,cx,foot,face,stride,{isShooting:p.isShooting,isDunking:p.isDunking,blockTimer:p.blockTimer,holding:ball.holder===p});}else{
             // Rear and front legs: intentionally distinct animated poses.
             for(const side of [-1,1]){
