@@ -511,7 +511,7 @@
             elijah: { id:'elijah', name:'ELIJAH J', tag:'STRICT 3PT', w:30, h:70, speed:8.4, jump:-12.2, green3:0.07, greenMid:0.18, rarity:'rare', price:250, unlocked:false, color:'#0ea5e9', skin:'#8B5A2B', desc:'FAST • STRICT 3S & DUNK • TRASH TALK', canDunk:true },
             xander: { id:'xander', name:'XANDER', tag:'3PT SNIPER', w:42, h:68, speed:6.2, jump:-13.0, green3:0.40, greenMid:0.18, rarity:'mythic', price:650, unlocked:false, color:'#059669', skin:'#e0ac69', desc:'WIDE • MASSIVE 3PT • AVG MID' },
             osman:  { id:'osman', name:'OSMAN', tag:'49ERS BIG', w:40, h:94, speed:6.0, jump:-12.8, green3:0.36, greenMid:0.42, rarity:'mythic', price:650, unlocked:false, color:'#aa0000', skin:'#f8d5c2', desc:'49ERS JERSEY • ELITE 3PT • ADARSH MID • DUNK', canDunk:true },
-            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
+            veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK • NIKA TRANSFORMATION: DOWN 7, ENDS AT 3', canDunk:true },
             matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1000, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
             frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:200, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
             santa: { id:'santa', name:'SANTA', tag:'SLEIGH RIDE', w:44, h:86, speed:4.6, jump:-12.8, green3:0.16, greenMid:0.28, rarity:'christmas', price:350, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'MATTY 3PT • SOLID MID • G/K: SLEIGH RIDE (3 BASKETS • 2 USES • 45s COOLDOWN) • FAST & UNBLOCKABLE DUNKS', canDunk:true },
@@ -594,9 +594,9 @@
         const particles = [];
         let screenFlash = 0;
         let rageBannerFrame=0, blizzardBannerFrame=0;
-        // Original bhangra-inspired Rage soundtrack; synthesized, no samples or external songs.
+        // Original transformation drum soundtrack; synthesized, no samples or external songs.
         let rageAudio=null, rageNoise=null, rageBus=null, rageClock=0, rageStep=0;
-        const rageBeatSeconds=60/116/4;
+        const rageBeatSeconds=60/128/4;
         function primeRageAudio(){
             try{
                 if(!rageAudio){
@@ -641,16 +641,12 @@
                 if(rageClock<now-.15)rageClock=now+.015;
                 while(rageClock<now+.11){
                     const t=rageClock,s=rageStep%16,bar=Math.floor(rageStep/16)%4;
-                    // Syncopated two-sided dhol response over a deep rolling bass.
-                    if([0,3,6,8,11,14].includes(s))rageTone(t,114,.24,.17,'sine',46);
-                    if([2,4,7,10,12,15].includes(s)){ragePerc(t,.12,1650,.075);rageTone(t,285,.085,.07,'triangle',155);}
-                    if(s%2===0)ragePerc(t,.042,7200,.045);
-                    if([5,13].includes(s))ragePerc(t,.065,4300,.055);
-                    const roots=[55,65.406,49,58.27];
-                    if([0,4,6,8,12,15].includes(s))rageTone(t,roots[bar]*(s===15?2:1),.14,.20,'triangle');
-                    // A new, four-bar plucked-string motif, not a transcription of any song.
-                    const motif=[[0,74],[3,69],[5,72],[8,77],[11,74],[13,67]];
-                    for(const [offset,midi] of motif){if(s!==offset)continue;const note=midi+[0,-5,2,-2][bar];const hz=440*Math.pow(2,(note-69)/12);rageTone(t,hz,.065,.15,'triangle');rageTone(t,hz*2,.026,.065,'sine',hz*1.97);}
+                    // Original celebratory drum ensemble: rolling toms, low kick and claps.
+                    if([0,3,6,8,10,14].includes(s))rageTone(t,102,.30,.20,'sine',42);
+                    if([2,5,7,11,13,15].includes(s)){rageTone(t,196+(bar%2)*27,.18,.12,'sine',83);ragePerc(t,.10,1300,.075);}
+                    if([4,12].includes(s)){ragePerc(t,.19,2100,.10);rageTone(t,330,.075,.08,'triangle',150);}
+                    if(s%2===0)ragePerc(t,.05,6900,.04);
+                    if(bar===3&&s>=12)rageTone(t,240+(s-12)*28,.10,.09,'triangle',100);
                     rageStep++;rageClock+=rageBeatSeconds;
                 }
             }catch(e){stopRageMusic();}
@@ -1873,29 +1869,12 @@
             paintPortrait(c,canvas.getContext('2d'));return canvas;
         }
         function drawRageAura(p){
-            if(!p.rage || !gameRunning)return;
-            const cx=p.x+p.w/2, foot=p.y+p.h, t=frameCount;
-            ctx.save();
-            const glow=ctx.createRadialGradient(cx,foot-p.h*.5,6,cx,foot-p.h*.5,p.h*.78);
-            glow.addColorStop(0,'rgba(255,148,35,.42)');
-            glow.addColorStop(.6,'rgba(255,83,18,.21)');
-            glow.addColorStop(1,'rgba(255,70,10,0)');
-            ctx.fillStyle=glow;ctx.fillRect(cx-p.h,foot-p.h*1.5,p.h*2,p.h*2);
-            for(let i=0;i<13;i++){
-                const x=cx+(i-6)*5;
-                const h=15+Math.floor(32*(.5+.5*Math.sin(t*.24+i*2.1)));
-                ctx.fillStyle=i%2?'#ff5a20':'#ff9e31';
-                ctx.fillRect(x-3,foot-h,6,h);
-                ctx.fillStyle='#ffd470';ctx.fillRect(x-1,foot-h*.64,3,h*.64);
-            }
-            for(let i=0;i<17;i++){
-                const phase=(t*2.2+i*17)%100, x=cx+Math.sin(i*2.8+phase*.035)*(24+phase*.11);
-                const y=foot-phase-p.h*.13;
-                ctx.globalAlpha=1-phase/112;
-                ctx.fillStyle=i%3?'#ff9d35':'#fff0a1';
-                ctx.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,4,4);
-            }
-            ctx.restore();
+            if(!p.rage||!gameRunning)return;
+            const x=p.x+p.w/2,y=p.y+p.h*.48,t=frameCount;
+            ctx.save();const glow=ctx.createRadialGradient(x,y,5,x,y,p.h*.85);
+            glow.addColorStop(0,'#f5fbff88');glow.addColorStop(.55,'#c9ecff55');glow.addColorStop(1,'#c9ecff00');ctx.fillStyle=glow;ctx.fillRect(x-p.h,y-p.h,p.h*2,p.h*2);
+            for(let i=0;i<16;i++){const a=t*.055+i*Math.PI/8,r=30+Math.sin(t*.08+i)*10;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.65;pixel(ctx,px-5,py-2,10,5,i%3?'#f7fbff':'#b9d7ed');pixel(ctx,px-2,py-5,4,10,'#f8fcff');}
+            for(let i=0;i<8;i++){const phase=(t*1.7+i*15)%90;ctx.globalAlpha=1-phase/95;pixel(ctx,x+Math.sin(i*2.4+phase*.04)*40,y+32-phase,4,4,'#fff5c4');}ctx.restore();
         }
         function drawRageBanner(){
             if(rageBannerFrame<=0 || !gameRunning)return;
@@ -1905,14 +1884,14 @@
             const y=H+4-(H-114)*fall;
             const alpha=Math.min(1,rageBannerFrame/28);
             ctx.save();ctx.globalAlpha=alpha;
-            ctx.fillStyle='#29101a';ctx.fillRect(100,y,760,62);
-            ctx.strokeStyle='#ff962d';ctx.lineWidth=4;ctx.strokeRect(100,y,760,62);
-            ctx.fillStyle='#ff6a21';ctx.fillRect(100,y,760,5);
+            ctx.fillStyle='#17283d';ctx.fillRect(100,y,760,62);
+            ctx.strokeStyle='#b5e4ff';ctx.lineWidth=4;ctx.strokeRect(100,y,760,62);
+            ctx.fillStyle='#effaff';ctx.fillRect(100,y,760,5);
             ctx.fillRect(100,y+57,760,5);
             ctx.font='900 italic 30px Arial,sans-serif';ctx.textAlign='center';
-            ctx.strokeStyle='#43150a';ctx.lineWidth=5;
-            ctx.strokeText('BUTTER CHICKEN RAGE ACTIVATED',W/2,y+40);
-            ctx.fillStyle='#ffca6a';ctx.fillText('BUTTER CHICKEN RAGE ACTIVATED',W/2,y+40);
+            ctx.strokeStyle='#20334e';ctx.lineWidth=5;
+            ctx.strokeText('NIKA TRANSFORMATION ACTIVATED',W/2,y+40);
+            ctx.fillStyle='#ffffff';ctx.fillText('NIKA TRANSFORMATION ACTIVATED',W/2,y+40);
             ctx.restore();
         }
         // Decorative companion follows Santa's normal dunk arc without changing physics.
@@ -1952,7 +1931,7 @@
         function drawPlayer(p) {
             drawRageAura(p);
             drawBlizzardAura(p);
-            const c=CHARACTERS[p.charId],cx=p.x+p.w/2;
+            const base=CHARACTERS[p.charId],c=p.rage&&p.charId==='veer'?{...base,color:'#f4f7ff'}:base,cx=p.x+p.w/2;
             const face=p.facing||1;
             // Keep the collision box aligned with feet; big heads and poses are visual only.
             const foot=p.y+p.h, hip=foot-Math.max(21,p.h*.27),shoulder=p.y+Math.max(20,p.h*.29);
@@ -1994,7 +1973,7 @@
             pixel(ctx,bx-2,shoulder+3,4,3,'#f5c660');
             if(c.id==='osman'){pixel(ctx,bx-shoulderWidth,shoulder+2,6,9,'#b3995d');pixel(ctx,bx+shoulderWidth-6,shoulder+2,6,9,'#b3995d');pixel(ctx,bx-shoulderWidth+1,shoulder+4,4,2,'#ffffff');pixel(ctx,bx+shoulderWidth-5,shoulder+4,4,2,'#ffffff');}
             if(c.id==='nutcracker'){pixel(ctx,bx-shoulderWidth,shoulder,8,5,'#f5c85b');pixel(ctx,bx+shoulderWidth-8,shoulder,8,5,'#f5c85b');for(let n=0;n<3;n++){pixel(ctx,bx-8,shoulder+7+n*7,16,2,'#ffd975');pixel(ctx,bx-2,shoulder+7+n*7,4,3,'#fff0b4');}}
-            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffffff';if(c.id!=='nutcracker'&&c.id!=='santa')ctx.fillText(c.name[0],bx,shoulder+15);
+            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle=p.rage&&c.id==='veer'?'#435a8a':'#ffffff';if(c.id!=='nutcracker'&&c.id!=='santa')ctx.fillText(c.name[0],bx,shoulder+15);
             if(c.id==='santa'){pixel(ctx,bx-3,shoulder+3,6,Math.max(10,hip-shoulder-10),'#fff5df');pixel(ctx,bx-waist-1,hip-9,waist*2+2,7,'#172433');pixel(ctx,bx-5,hip-10,10,9,'#f4c550');pixel(ctx,bx-2,hip-8,4,5,'#29343e');pixel(ctx,bx-waist,hip+1,waist*2,4,'#fff5df');}
             // Arms bend to match actual possession, shooting and blocking states.
             for(const side of [-1,1]){
@@ -2011,6 +1990,7 @@
             }
             pixel(ctx,bx-5,shoulder-8,10,12,c.skin);
             pixelHead(ctx,c,bx,p.y+10,face,ball.x-cx,ball.y-(p.y+10));
+            if(p.rage&&c.id==='veer'){pixel(ctx,bx-13,p.y-9,26,5,'#f7fbff');pixel(ctx,bx-10,p.y-13,20,4,'#d9eaff');pixel(ctx,bx-5,p.y-15,10,4,'#ffffff');}
             }
             if(c.id==='santa'&&p.sleighLeft>0)drawSantaSleigh(p,cx,foot,face,true);
             ctx.restore();
@@ -2018,7 +1998,7 @@
             if(p.rage && gameRunning){
                 ctx.save();ctx.textAlign='center';ctx.font='900 10px monospace';
                 ctx.strokeStyle='#241014';ctx.lineWidth=3;
-                ctx.strokeText('RAGE',cx,foot+17);ctx.fillStyle='#ffb03c';ctx.fillText('RAGE',cx,foot+17);ctx.restore();
+                ctx.strokeText('NIKA',cx,foot+17);ctx.fillStyle='#e9f8ff';ctx.fillText('NIKA',cx,foot+17);ctx.restore();
             }
             if (p.isShooting || p.isDunking) {
                 const r = 34;
