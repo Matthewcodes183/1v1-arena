@@ -594,6 +594,69 @@
         const particles = [];
         let screenFlash = 0;
         let rageBannerFrame=0, blizzardBannerFrame=0;
+        // Original bhangra-inspired Rage soundtrack; synthesized, no samples or external songs.
+        let rageAudio=null, rageNoise=null, rageBus=null, rageClock=0, rageStep=0;
+        const rageBeatSeconds=60/116/4;
+        function primeRageAudio(){
+            try{
+                if(!rageAudio){
+                    const Audio=window.AudioContext||window.webkitAudioContext;
+                    if(!Audio)return;
+                    rageAudio=new Audio();
+                    rageNoise=rageAudio.createBuffer(1,Math.floor(rageAudio.sampleRate*.18),rageAudio.sampleRate);
+                    const data=rageNoise.getChannelData(0);
+                    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+                }
+                if(rageAudio.state==='suspended')rageAudio.resume().catch(()=>{});
+            }catch(e){ /* Audio must never interrupt the game. */ }
+        }
+        function rageTone(t,freq,level,duration,type='sine',endFreq=freq){
+            const ctx=rageAudio, osc=ctx.createOscillator(),env=ctx.createGain();
+            osc.type=type;osc.frequency.setValueAtTime(freq,t);osc.frequency.exponentialRampToValueAtTime(endFreq,t+duration*.82);
+            env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(level,t+.008);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+            osc.connect(env);env.connect(rageBus);osc.start(t);osc.stop(t+duration+.02);
+        }
+        function ragePerc(t,level,hz,duration){
+            const ctx=rageAudio,n=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),env=ctx.createGain();
+            n.buffer=rageNoise;filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.8;
+            env.gain.setValueAtTime(level,t);env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+            n.connect(filter);filter.connect(env);env.connect(rageBus);n.start(t);n.stop(t+duration+.01);
+        }
+        function stopRageMusic(){
+            if(!rageBus)return;
+            const old=rageBus,now=rageAudio.currentTime;rageBus=null;
+            old.gain.cancelScheduledValues(now);old.gain.setTargetAtTime(.0001,now,.028);
+            setTimeout(()=>old.disconnect(),180);
+        }
+        function updateRageMusic(){
+            try{
+                const active=gameRunning&&!document.hidden&&[p1,p2].some(p=>p.charId==='veer'&&p.rage);
+                if(!active){stopRageMusic();return;}
+                if(!rageAudio||rageAudio.state!=='running')return;
+                const ctx=rageAudio,now=ctx.currentTime;
+                if(!rageBus){
+                    rageBus=ctx.createGain();rageBus.gain.setValueAtTime(.0001,now);rageBus.gain.setTargetAtTime(.52,now,.03);rageBus.connect(ctx.destination);
+                    rageStep=0;rageClock=now+.025;
+                }
+                if(rageClock<now-.15)rageClock=now+.015;
+                while(rageClock<now+.11){
+                    const t=rageClock,s=rageStep%16,bar=Math.floor(rageStep/16)%4;
+                    // Syncopated two-sided dhol response over a deep rolling bass.
+                    if([0,3,6,8,11,14].includes(s))rageTone(t,114,.24,.17,'sine',46);
+                    if([2,4,7,10,12,15].includes(s)){ragePerc(t,.12,1650,.075);rageTone(t,285,.085,.07,'triangle',155);}
+                    if(s%2===0)ragePerc(t,.042,7200,.045);
+                    if([5,13].includes(s))ragePerc(t,.065,4300,.055);
+                    const roots=[55,65.406,49,58.27];
+                    if([0,4,6,8,12,15].includes(s))rageTone(t,roots[bar]*(s===15?2:1),.14,.20,'triangle');
+                    // A new, four-bar plucked-string motif, not a transcription of any song.
+                    const motif=[[0,74],[3,69],[5,72],[8,77],[11,74],[13,67]];
+                    for(const [offset,midi] of motif){if(s!==offset)continue;const note=midi+[0,-5,2,-2][bar];const hz=440*Math.pow(2,(note-69)/12);rageTone(t,hz,.065,.15,'triangle');rageTone(t,hz*2,.026,.065,'sine',hz*1.97);}
+                    rageStep++;rageClock+=rageBeatSeconds;
+                }
+            }catch(e){stopRageMusic();}
+        }
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRageMusic();});
+
         function syncRage() {
             for(const p of [p1,p2]){
                 if(p.charId!=='veer')continue;
@@ -749,6 +812,7 @@
         }
 
         function startMatch() {
+            stopRageMusic();primeRageAudio();
             score1 = 0; score2 = 0; gameOver = false; gameRunning = true; bossThink=0;bossJumpCooldown=0; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
             popups.length = 0; particles.length = 0; rageBannerFrame=0; blizzardBannerFrame=0;
@@ -2165,6 +2229,7 @@
             accumulator+=Math.min(100,Math.max(0,now-lastFrameTime));lastFrameTime=now;
             const step=1000/60;
             while(accumulator>=step){update();accumulator-=step;}
+            updateRageMusic();
             draw();
             requestAnimationFrame(loop);
         }
