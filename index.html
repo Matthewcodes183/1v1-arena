@@ -514,6 +514,7 @@
             veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
             matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1000, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
             frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:350, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
+            santa: { id:'santa', name:'SANTA', tag:'HOLIDAY POWER', w:44, h:86, speed:5.8, jump:-12.8, green3:0.16, greenMid:0.34, rarity:'christmas', price:450, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'LIMITED EDITION • STRONG MID-RANGE • SOLID DUNKS • AVERAGE 3PT', canDunk:true },
             nutcracker:{id:'nutcracker',name:'NUTCRACKER',tag:'CHRISTMAS BOSS',w:42,h:88,speed:6.35,jump:-13.0,green3:.18,greenMid:.24,rarity:'christmas',price:0,unlocked:false,cpuOnly:true,canDunk:true,color:'#b81d3b',skin:'#e8b883',desc:'CHRISTMAS CPU ONLY • DEFEAT HIM TO EARN 25 SNOWBALLS'}
         };
 
@@ -1717,6 +1718,13 @@
             if(c.id==='nutcracker'){
                 pixel(g,-14,-15,28,30,'#102133');pixel(g,-12,-12,24,25,'#deb37e');pixel(g,-14,-8,4,16,'#f1c895');pixel(g,10,-8,4,16,'#b0794c');pixel(g,-13,-4,26,4,'#482c31');pixel(g,-10,0,7,5,'#f8f8fc');pixel(g,4,0,7,5,'#f8f8fc');pixel(g,-7,1,3,4,'#172c42');pixel(g,6,1,3,4,'#172c42');pixel(g,-3,3,6,5,'#c28a5e');pixel(g,-11,5,8,5,'#271e28');pixel(g,3,5,8,5,'#271e28');pixel(g,-7,10,14,7,'#102133');pixel(g,-5,11,10,4,'#fff1d8');for(let j=-3;j<5;j+=4)pixel(g,j,11,2,4,'#ab7a54');pixel(g,-16,-20,32,6,'#17243d');pixel(g,-11,-34,22,15,'#213958');pixel(g,-9,-32,5,11,'#395b80');pixel(g,-11,-23,22,4,'#dcb350');pixel(g,-3,-31,6,8,'#f6d57a');pixel(g,-1,-30,2,5,'#ad233c');pixel(g,-16,-19,32,2,'#f5d373');g.restore();return;
             }
+            if(c.id==='santa'){
+                pixel(g,-15,-16,30,31,'#101320');pixel(g,-12,-13,24,24,c.skin);pixel(g,-14,-8,28,16,c.skin);pixel(g,-14,-8,4,7,'#e7a78e');pixel(g,10,-8,4,7,'#e7a78e');
+                pixel(g,-10,-7,8,3,'#fff6df');pixel(g,3,-7,8,3,'#fff6df');
+                for(const ex of [-8,4]){pixel(g,ex,-3,7,6,'#fff');pixel(g,ex+2+Math.sign(eyesX),-2,3,4,'#15253b');}
+                pixel(g,-3,3,6,5,'#dc9377');pixel(g,-12,5,24,11,'#b3cad8');pixel(g,-10,4,20,13,'#fff5e4');pixel(g,-8,14,16,7,'#f0e5d9');pixel(g,-5,19,10,4,'#dbe5e9');pixel(g,-11,4,9,4,'#fff');pixel(g,2,4,9,4,'#fff');pixel(g,-3,10,6,2,'#753e39');
+                pixel(g,-16,-20,32,6,'#101320');pixel(g,-15,-19,30,5,'#fff5df');pixel(g,-12,-26,24,7,'#a71d37');pixel(g,-9,-31,19,6,'#e43e50');pixel(g,-4,-35,12,6,'#e43e50');pixel(g,5,-32,9,7,'#b51f3f');pixel(g,12,-28,8,8,'#fff5df');pixel(g,-10,-25,4,5,'#ff6d70');g.restore();return;
+            }
             // A stepped silhouette, extra-large face, and limited original character palette.
             pixel(g,-12,-17,24,34,'#101320');
             pixel(g,-16,-13,32,26,'#101320');
@@ -1770,6 +1778,7 @@
             if(c.id==='frostbite'){g.save();g.scale(.44,.44);frostSprite(g,54.5,103,1);g.restore();return;}
             pixel(g,4,35,40,11,'#101320');
             pixel(g,7,36,34,10,c.color);
+            if(c.id==='santa'){pixel(g,21,36,6,10,'#fff5df');pixel(g,7,43,34,3,'#192333');}
             pixel(g,21,32,6,8,c.skin);
             pixel(g,8,36,5,3,'#f5c660');
             pixel(g,35,36,5,3,'#f5c660');
@@ -1847,10 +1856,10 @@
                 const kick=p.isDunking?(side===1?17:8):air?(side===1?8:3):0;
                 const shoeX=hx+offset+(p.isDunking?-face*12:0),shoeY=foot-kick;
                 const kneeX=hx+offset*.48+(air?face*4:0),kneeY=(hip+shoeY)*.5;
-                pixelLimb(ctx,[[hx,hip],[kneeX,kneeY],[shoeX,shoeY-6]],8,c.skin);
+                pixelLimb(ctx,[[hx,hip],[kneeX,kneeY],[shoeX,shoeY-6]],8,c.id==='santa'?'#a61f34':c.skin);
                 pixel(ctx,shoeX-5,shoeY-10,10,6,'#e8edf4');
                 pixel(ctx,shoeX-8+(face<0?-4:0),shoeY-5,18,7,'#101320');
-                pixel(ctx,shoeX-6+(face<0?-4:0),shoeY-5,14,4,c.color);
+                pixel(ctx,shoeX-6+(face<0?-4:0),shoeY-5,14,4,c.id==='santa'?'#27313c':c.color);
                 pixel(ctx,shoeX-7+(face<0?-4:0),shoeY+1,16,2,'#f8fafc');
             }
             // Uniform, with a broad chunky silhouette and jersey shading.
@@ -1868,7 +1877,8 @@
             pixel(ctx,bx-2,shoulder+3,4,3,'#f5c660');
             if(c.id==='osman'){pixel(ctx,bx-shoulderWidth,shoulder+2,6,9,'#b3995d');pixel(ctx,bx+shoulderWidth-6,shoulder+2,6,9,'#b3995d');pixel(ctx,bx-shoulderWidth+1,shoulder+4,4,2,'#ffffff');pixel(ctx,bx+shoulderWidth-5,shoulder+4,4,2,'#ffffff');}
             if(c.id==='nutcracker'){pixel(ctx,bx-shoulderWidth,shoulder,8,5,'#f5c85b');pixel(ctx,bx+shoulderWidth-8,shoulder,8,5,'#f5c85b');for(let n=0;n<3;n++){pixel(ctx,bx-8,shoulder+7+n*7,16,2,'#ffd975');pixel(ctx,bx-2,shoulder+7+n*7,4,3,'#fff0b4');}}
-            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffffff';if(c.id!=='nutcracker')ctx.fillText(c.name[0],bx,shoulder+15);
+            ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffffff';if(c.id!=='nutcracker'&&c.id!=='santa')ctx.fillText(c.name[0],bx,shoulder+15);
+            if(c.id==='santa'){pixel(ctx,bx-3,shoulder+3,6,Math.max(10,hip-shoulder-10),'#fff5df');pixel(ctx,bx-waist-1,hip-9,waist*2+2,7,'#172433');pixel(ctx,bx-5,hip-10,10,9,'#f4c550');pixel(ctx,bx-2,hip-8,4,5,'#29343e');pixel(ctx,bx-waist,hip+1,waist*2,4,'#fff5df');}
             // Arms bend to match actual possession, shooting and blocking states.
             for(const side of [-1,1]){
                 const sx=bx+side*shoulderWidth,sy=shoulder+5;
@@ -1879,8 +1889,8 @@
                 else if(!p.onGround && ball.holder && ball.holder!==p && (ball.holder.isShooting||ball.holder.isDunking) && Math.abs(cx-playerCenter(ball.holder))<100){handX=cx+side*17;handY=p.y-12;}
                 else if(ball.holder===p&&side===face){handX=cx+face*(p.w/2+7);handY=p.y+p.h*.42;}
                 const ex=(sx+handX)/2+side*3,ey=(sy+handY)/2;
-                pixelLimb(ctx,[[sx,sy],[ex,ey],[handX,handY]],7,c.skin);
-                pixel(ctx,handX-4,handY-4,8,7,c.skin);
+                pixelLimb(ctx,[[sx,sy],[ex,ey],[handX,handY]],7,c.id==='santa'?'#c82d46':c.skin);
+                pixel(ctx,handX-4,handY-4,8,7,c.id==='santa'?'#fff5df':c.skin);
             }
             pixel(ctx,bx-5,shoulder-8,10,12,c.skin);
             pixelHead(ctx,c,bx,p.y+10,face,ball.x-cx,ball.y-(p.y+10));
