@@ -514,7 +514,7 @@
             veer:   { id:'veer', name:'VEER', tag:'BIG 3PT', w:40, h:94, speed:4.6, jump:-12.8, green3:0.27, greenMid:0.06, rarity:'legendary', price:1000, unlocked:false, color:'#9333ea', skin:'#c68642', desc:'TALL • ELITE D • STRONG 3 & DUNK', canDunk:true },
             matty:  { id:'matty', name:'MATTY', tag:'ELITE MID', w:38, h:82, speed:6.0, jump:-13.2, green3:0.16, greenMid:0.36, rarity:'legendary', price:1000, unlocked:false, color:'#16a34a', skin:'#8B5A2B', desc:'ATHLETIC • ELITE MID • BACK SCRATCH DUNK', canDunk:true },
             frostbite: { id:'frostbite', name:'FROSTBITE', tag:'BLIZZARD MODE', w:40, h:78, speed:6.2, jump:-12.2, green3:0.31, greenMid:0.18, rarity:'christmas', price:350, unlocked:false, color:'#38bdf8', skin:'#eefaff', desc:'LIMITED EDITION • 2 STRAIGHT 3S = BLIZZARD (15s, +25% 3PT GREEN) • STRICT DUNK', canDunk:true },
-            santa: { id:'santa', name:'SANTA', tag:'SLEIGH RIDE', w:44, h:86, speed:4.6, jump:-12.8, green3:0.16, greenMid:0.28, rarity:'christmas', price:450, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'MATTY 3PT • SOLID MID • G/K: SLEIGH RIDE (3 BASKETS, ONCE PER MATCH) • FAST & UNBLOCKABLE DUNKS', canDunk:true },
+            santa: { id:'santa', name:'SANTA', tag:'SLEIGH RIDE', w:44, h:86, speed:4.6, jump:-12.8, green3:0.16, greenMid:0.28, rarity:'christmas', price:450, unlocked:false, color:'#c82d46', skin:'#f1c27d', desc:'MATTY 3PT • SOLID MID • G/K: SLEIGH RIDE (3 BASKETS • 2 USES • 45s COOLDOWN) • FAST & UNBLOCKABLE DUNKS', canDunk:true },
             nutcracker:{id:'nutcracker',name:'NUTCRACKER',tag:'CHRISTMAS BOSS',w:42,h:88,speed:6.35,jump:-13.0,green3:.18,greenMid:.24,rarity:'christmas',price:0,unlocked:false,cpuOnly:true,canDunk:true,color:'#b81d3b',skin:'#e8b883',desc:'CHRISTMAS CPU ONLY • DEFEAT HIM TO EARN 25 SNOWBALLS'}
         };
 
@@ -657,7 +657,7 @@
                 meterDir: 1,
                 trashText: '',
                 trashTimer: 0,
-                blockTimer: 0, rage:false, threeStreak:0, blizzard:0, sleighLeft:0, sleighUsed:false, jumpHeld: false, shootHeld: false
+                blockTimer: 0, rage:false, threeStreak:0, blizzard:0, sleighLeft:0, sleighUses:0, sleighCooldown:0, jumpHeld: false, shootHeld: false
             };
         }
         let p1 = makePlayer('ace', true);
@@ -774,12 +774,12 @@
 
         function sleighHud(p){
             if(p.charId!=='santa'||(!p.isP1&&isVsCPU))return '';
-            const label=p.sleighLeft>0?'SLEIGH: '+p.sleighLeft+' BASKETS':p.sleighUsed?'SLEIGH USED':'['+(p.isP1?'G':'K')+'] SLEIGH READY';
+            const label=p.sleighLeft>0?'SLEIGH: '+p.sleighLeft+' BASKETS':p.sleighUses>=2?'SLEIGH USED (2/2)':p.sleighCooldown>0?'SLEIGH COOLDOWN: '+Math.ceil(p.sleighCooldown/60)+'s':'['+(p.isP1?'G':'K')+'] SLEIGH READY ('+(2-p.sleighUses)+'/2)';
             return '<small style="display:block;color:#fcd875;font:700 clamp(7px,1vw,11px) Arial;white-space:nowrap;margin-top:3px">'+label+'</small>';
         }
         function activateSleigh(p){
-            if(!gameRunning||p.charId!=='santa'||p.sleighUsed)return;
-            p.sleighLeft=3;p.sleighUsed=true;screenFlash=12;updateHud();
+            if(!gameRunning||p.charId!=='santa'||p.sleighLeft>0||p.sleighUses>=2||p.sleighCooldown>0)return;
+            p.sleighLeft=3;p.sleighUses++;screenFlash=12;updateHud();
             if(!checkUpState&&tipCountdown===0&&resetDelay===0)showStatus('SLEIGH RIDE ACTIVATED! · 3 BASKETS',1700);
             popups.push({x:playerCenter(p),y:p.y-45,text:'SLEIGH RIDE!',color:'#fcd875',life:75});
         }
@@ -932,7 +932,7 @@
             ball.inFlight = false;
             ball.dropped = true;
             if (p.isP1) score1 += pts; else score2 += pts;
-            for(const rider of [p1,p2])if(rider.sleighLeft>0){rider.sleighLeft--;if(rider.sleighLeft===0)popups.push({x:playerCenter(rider),y:rider.y-34,text:'SLEIGH RIDE ENDED',color:'#fcd875',life:80});}
+            for(const rider of [p1,p2])if(rider.sleighLeft>0){rider.sleighLeft--;if(rider.sleighLeft===0){if(rider.sleighUses<2)rider.sleighCooldown=45*60;popups.push({x:playerCenter(rider),y:rider.y-34,text:'SLEIGH RIDE ENDED',color:'#fcd875',life:80});}}
             syncRage();
             frostScore(p,pts);
             h.swish = 40;
@@ -1145,6 +1145,11 @@
                 if (pt.life <= 0) particles.splice(i, 1);
             }
             if (!gameRunning) return;
+            for(const rider of [p1,p2])if(rider.sleighCooldown>0){
+                const oldSeconds=Math.ceil(rider.sleighCooldown/60);
+                rider.sleighCooldown--;
+                if(Math.ceil(rider.sleighCooldown/60)!==oldSeconds)updateHud();
+            }
             if(tipCountdown>0){
                 tipCountdown--;
                 if(tipCountdown===0){
