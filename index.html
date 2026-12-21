@@ -2235,7 +2235,7 @@
             const input = document.getElementById('cheatCodeInput');
             const msg = document.getElementById('cheatCodeMsg');
             if (input.value.trim() === '1424') {
-                const regular=Object.values(CHARACTERS).filter(c=>!c.cpuOnly&&c.rarity!=='christmas');
+                const regular=Object.values(CHARACTERS).filter(c=>!c.cpuOnly&&(c.rarity!=='christmas'||c.id==='santa'||c.id==='frostbite'));
                 unlockedChars=[...new Set([...unlockedChars,...regular.map(c=>c.id)])];
                 regular.forEach(c=>c.unlocked=true);
                 saveProgress();
@@ -2243,7 +2243,7 @@
                 renderCharSelect();
                 input.value = '';
                 msg.style.color = '#4ade80';
-                msg.textContent = 'REGULAR CHARACTERS UNLOCKED! CHRISTMAS CHARACTERS REQUIRE SNOWBALLS.';
+                msg.textContent = 'ALL REGULAR CHARACTERS + SANTA + FROSTBITE UNLOCKED!';
             } else {
                 msg.style.color = '#ef4444';
                 msg.textContent = 'INVALID CODE';
