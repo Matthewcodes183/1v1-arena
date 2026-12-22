@@ -416,6 +416,10 @@
             <div id="p2ScoreHud">P2: 0</div>
         </div>
         <div id="statusBanner"></div>
+        <div id="pauseOverlay" role="status" hidden style="position:absolute;inset:0;z-index:8;pointer-events:none;background:rgba(5,10,23,.68);place-content:center;text-align:center;gap:16px;display:none;">
+            <div style="color:#ffe18a;font-size:clamp(20px,5vw,44px);text-shadow:3px 4px #000">PAUSED</div>
+            <div style="color:#e4f3ff;font-size:clamp(8px,1.5vw,14px)">PRESS P TO RESUME</div>
+        </div>
 
         <!-- Title Overlay -->
         <div id="titleOverlay" class="overlay visible">
@@ -492,7 +496,7 @@
 
     <div id="controlsHint">
         P1: <b>A/D</b> Move &bull; <b>W</b> Jump &bull; <b>Hold F</b> Shoot / Dunk &bull; <b>1</b> Check Up &bull; <b>G</b> Sleigh &nbsp;|&nbsp;
-        P2: <b>&#8592;/&#8594;</b> Move &bull; <b>&#8593;</b> Jump &bull; <b>Hold L</b> Shoot / Dunk &bull; <b>0</b> Check Up &bull; <b>K</b> Sleigh
+        P2: <b>&#8592;/&#8594;</b> Move &bull; <b>&#8593;</b> Jump &bull; <b>Hold L</b> Shoot / Dunk &bull; <b>0</b> Check Up &bull; <b>K</b> Sleigh &nbsp;|&nbsp; <b>P</b> Pause / Resume
     </div>
 
     <script>
@@ -591,6 +595,15 @@
             showStatus('FIRE TURNOVER! '+(next.isP1?'P1 PRESS [1]':isVsCPU?'CPU':'P2 PRESS [0]')+' TO CHECK UP',0);
         }
         const keys = {};
+        let paused=false, statusFrames=0;
+        const pauseOverlay=document.getElementById("pauseOverlay");
+        function setPaused(value){
+            paused=value; accumulator=0;
+            Object.keys(keys).forEach(k=>keys[k]=false);
+            pauseOverlay.hidden=!value;
+            pauseOverlay.style.display=value?"grid":"none";
+            if(value)stopRageMusic();
+        }
         const popups = [];
         const particles = [];
         let screenFlash = 0;
@@ -633,7 +646,7 @@
         }
         function updateRageMusic(){
             try{
-                const active=gameRunning&&!document.hidden&&[p1,p2].some(p=>p.charId==='veer'&&p.rage);
+                const active=gameRunning&&!paused&&!document.hidden&&[p1,p2].some(p=>p.charId==='veer'&&p.rage);
                 if(!active){stopRageMusic();return;}
                 if(!rageAudio||rageAudio.state!=='running')return;
                 const ctx=rageAudio,now=ctx.currentTime;
@@ -738,8 +751,7 @@
 
         function showStatus(txt, ms = 1400) {
             statusBanner.textContent = txt;
-            clearTimeout(showStatus._t);
-            if (ms > 0) showStatus._t = setTimeout(() => statusBanner.textContent = '', ms);
+            statusFrames=ms>0?Math.ceil(ms*60/1000):0;
         }
 
         function renderShop() {
@@ -812,6 +824,7 @@
         }
 
         function startMatch() {
+            setPaused(false);
             stopRageMusic();primeRageAudio();
             score1 = 0; score2 = 0; gameOver = false; gameRunning = true; bossThink=0;bossJumpCooldown=0; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
@@ -1199,6 +1212,7 @@
         }
 
         function update() {
+            if(statusFrames>0&&--statusFrames===0)statusBanner.textContent="";
             frameCount++;
             if(gameRunning && moonCutFrames>0){
                 moonCutFrames--;
@@ -2270,6 +2284,7 @@
         function loop(now=performance.now()) {
             if(!lastFrameTime)lastFrameTime=now;
             accumulator+=Math.min(100,Math.max(0,now-lastFrameTime));lastFrameTime=now;
+            if(paused){accumulator=0;requestAnimationFrame(loop);return;}
             const step=1000/60;
             while(accumulator>=step){update();accumulator-=step;}
             updateRageMusic();
@@ -2278,7 +2293,7 @@
         }
 
         const playKeys=new Set(['KeyA','KeyD','KeyW','KeyF','Digit1','ArrowLeft','ArrowRight','ArrowUp','KeyL','Digit0','KeyG','KeyK']);
-        window.addEventListener('keydown',e=>{if(gameRunning && playKeys.has(e.code)){e.preventDefault();keys[e.code]=true;if(!e.repeat){if(e.code==='KeyG')activateSleigh(p1);if(e.code==='KeyK'&&!isVsCPU)activateSleigh(p2);}}});
+        window.addEventListener('keydown',e=>{if(gameRunning && e.code==='KeyP'){e.preventDefault();if(!e.repeat)setPaused(!paused);return;}if(gameRunning && playKeys.has(e.code)){e.preventDefault();if(paused)return;keys[e.code]=true;if(!e.repeat){if(e.code==='KeyG')activateSleigh(p1);if(e.code==='KeyK'&&!isVsCPU)activateSleigh(p2);}}});
         window.addEventListener('keyup',e=>{keys[e.code]=false;if(gameRunning&&playKeys.has(e.code))e.preventDefault();});
         window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
 
@@ -2341,6 +2356,7 @@
             titleOverlay.classList.add('visible');
         });
         document.getElementById('inGameMenuBtn').addEventListener('click', () => {
+            setPaused(false);
             gameRunning = false;
             moonCutFrames=0;moonCutPlayer=null;
             tipCountdown=0; openingRebound=false;
