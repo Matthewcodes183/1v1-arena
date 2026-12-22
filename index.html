@@ -595,6 +595,8 @@
         const particles = [];
         let screenFlash = 0;
         let rageBannerFrame=0, blizzardBannerFrame=0;
+        const MOON_CUT_FRAMES=168;
+        let moonCutFrames=0, moonCutPlayer=null;
         // Original transformation drum soundtrack; synthesized, no samples or external songs.
         let rageAudio=null, rageNoise=null, rageBus=null, rageClock=0, rageStep=0;
         const rageBeatSeconds=60/128/4;
@@ -660,6 +662,7 @@
                 const deficit=p.isP1?score2-score1:score1-score2;
                 if(!p.rage && deficit>=7){
                     p.rage=true; rageBannerFrame=180;
+                    moonCutFrames=MOON_CUT_FRAMES; moonCutPlayer=p;
                     screenFlash=14;
                 }else if(p.rage && deficit<=3){
                     p.rage=false;
@@ -812,7 +815,7 @@
             stopRageMusic();primeRageAudio();
             score1 = 0; score2 = 0; gameOver = false; gameRunning = true; bossThink=0;bossJumpCooldown=0; round=1; setCourt(matchCount++%COURTS.length);
             checkUpState = null; resetDelay = 0; pendingScorer = null;
-            popups.length = 0; particles.length = 0; rageBannerFrame=0; blizzardBannerFrame=0;
+            popups.length = 0; particles.length = 0; rageBannerFrame=0; blizzardBannerFrame=0; moonCutFrames=0; moonCutPlayer=null;
             Object.keys(keys).forEach(k => keys[k] = false);
             p1 = makePlayer(selected.p1, true);
             p2 = makePlayer(christmasChallenge?'nutcracker':selected.p2, false);
@@ -1197,6 +1200,11 @@
 
         function update() {
             frameCount++;
+            if(gameRunning && moonCutFrames>0){
+                moonCutFrames--;
+                if(moonCutFrames===0){moonCutPlayer=null;rageBannerFrame=180;screenFlash=8;}
+                return;
+            }
             if (crowdHype > 0) crowdHype--;
             if (screenFlash > 0) screenFlash--;
             if(rageBannerFrame>0)rageBannerFrame--;
@@ -1887,6 +1895,35 @@
             for(let i=0;i<16;i++){const a=t*.055+i*Math.PI/8,r=30+Math.sin(t*.08+i)*10;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.65;pixel(ctx,px-5,py-2,10,5,i%3?'#f7fbff':'#b9d7ed');pixel(ctx,px-2,py-5,4,10,'#f8fcff');}
             for(let i=0;i<8;i++){const phase=(t*1.7+i*15)%90;ctx.globalAlpha=1-phase/95;pixel(ctx,x+Math.sin(i*2.4+phase*.04)*40,y+32-phase,4,4,'#fff5c4');}ctx.restore();
         }
+        // Original moonrise cinematic; purely visual and never changes the players or ball.
+        function drawMoonTransformation(){
+            if(!gameRunning||!moonCutPlayer||moonCutFrames<=0)return;
+            const t=1-moonCutFrames/MOON_CUT_FRAMES;
+            const fade=Math.min(1,t*10,(1-t)*10);
+            const mx=W*.57,my=H*.43,r=H*.30;
+            ctx.save();ctx.globalAlpha=fade;
+            const night=ctx.createLinearGradient(0,0,0,H);night.addColorStop(0,'#07091e');night.addColorStop(.72,'#162e50');night.addColorStop(1,'#081324');ctx.fillStyle=night;ctx.fillRect(0,0,W,H);
+            for(let i=0;i<65;i++){const x=(i*137+23)%W, y=(i*71+17)%(H*.78),sz=i%7===0?3:1.5;ctx.fillStyle=i%3===0?'#b2d5f9':'#f1f6ff';ctx.fillRect(x,y,sz,sz);}
+            const glow=ctx.createRadialGradient(mx,my,r*.65,mx,my,r*1.6);glow.addColorStop(0,'#c4e9ff85');glow.addColorStop(.58,'#b8dfff29');glow.addColorStop(1,'#a5d9ff00');ctx.fillStyle=glow;ctx.fillRect(mx-r*1.6,my-r*1.6,r*3.2,r*3.2);
+            const lunar=ctx.createRadialGradient(mx-r*.36,my-r*.38,5,mx,my,r);lunar.addColorStop(0,'#ffffef');lunar.addColorStop(.75,'#e0efff');lunar.addColorStop(1,'#a0c2e2');ctx.fillStyle=lunar;ctx.beginPath();ctx.arc(mx,my,r,0,Math.PI*2);ctx.fill();
+            ctx.save();ctx.beginPath();ctx.arc(mx,my,r,0,Math.PI*2);ctx.clip();for(let i=0;i<13;i++){const a=i*2.39996,rr=r*(.22+(i%5)*.13),cr=8+(i%4)*9;ctx.fillStyle=i%2?'#a0b9d236':'#c0ceda77';ctx.beginPath();ctx.ellipse(mx+Math.cos(a)*rr,my+Math.sin(a)*rr,cr,cr*.68,a,0,Math.PI*2);ctx.fill();}ctx.restore();
+            const flip=moonCutPlayer.isP1?1:-1;
+            const q=Math.max(0,Math.min(1,(t-.08)/.78)),rise=Math.sin(q*Math.PI);
+            const px=mx+flip*(-250+q*490),py=H*.86-rise*H*.52;
+            // A fast basketball leap with original jersey silhouette, ball, and comet trail.
+            for(let i=0;i<9;i++){const past=Math.max(0,q-i*.025),xx=mx+flip*(-250+past*490),yy=H*.86-Math.sin(past*Math.PI)*H*.52;ctx.fillStyle='rgba(178,225,255,'+(.30-i*.027)+')';ctx.beginPath();ctx.ellipse(xx,yy+28,20+i*2,9,flip*-.45,0,Math.PI*2);ctx.fill();}
+            ctx.save();ctx.translate(px,py);ctx.scale(flip,1);ctx.rotate(-.18+.38*q);ctx.scale(1.35,1.35);
+            const ink='#162035',trim='#dff4ff',skin=CHARACTERS.veer.skin;
+            ctx.shadowColor='#cbeaff';ctx.shadowBlur=12;
+            pixelLimb(ctx,[[-8,15],[-30,29],[-15,46]],12,ink);pixelLimb(ctx,[[12,15],[30,22],[40,40]],12,ink);
+            pixel(ctx,-20,41,17,7,trim);pixel(ctx,35,35,17,7,trim);
+            pixelLimb(ctx,[[-17,-16],[-37,-4],[-47,16]],10,ink);pixelLimb(ctx,[[17,-16],[29,-30],[40,-41]],10,ink);
+            pixel(ctx,-18,-23,36,43,ink);pixel(ctx,-15,-20,30,25,'#eef5ff');pixel(ctx,-15,7,30,12,'#eef5ff');pixel(ctx,-3,-17,6,19,'#465b83');
+            pixel(ctx,-15,-47,30,28,ink);pixel(ctx,-12,-43,24,22,skin);pixel(ctx,-14,-46,28,9,'#ffffff');pixel(ctx,-16,-40,6,10,'#dcecff');pixel(ctx,9,-43,7,10,'#ffffff');pixel(ctx,-9,-32,5,3,ink);pixel(ctx,4,-32,5,3,ink);
+            ctx.fillStyle='#f9a54b';ctx.beginPath();ctx.arc(44,-45,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#6c3a27';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(32,-45);ctx.lineTo(56,-45);ctx.moveTo(44,-57);ctx.lineTo(44,-33);ctx.stroke();ctx.shadowBlur=0;ctx.restore();
+            const titleAlpha=Math.min(1,t*5,(1-t)*9);ctx.globalAlpha=fade*titleAlpha;ctx.textAlign='center';ctx.fillStyle='#e5f4ff';ctx.font='900 17px Arial,sans-serif';ctx.fillText('VEER  /  AWAKENING',W/2,72);ctx.font='900 italic 35px Arial,sans-serif';ctx.fillText('MOONRISE',W/2,H-49);
+            ctx.restore();
+        }
         function drawRageBanner(){
             if(rageBannerFrame<=0 || !gameRunning)return;
             const elapsed=180-rageBannerFrame;
@@ -2216,6 +2253,7 @@
 
             drawRageBanner();
             drawBlizzardBanner();
+            if(gameRunning&&moonCutFrames>0){drawMoonTransformation();return;}
             if(gameRunning && tipCountdown>0){
                 const n=Math.ceil(tipCountdown/60), phase=(tipCountdown%60)/60;
                 ctx.save();
@@ -2311,6 +2349,7 @@
         });
         document.getElementById('inGameMenuBtn').addEventListener('click', () => {
             gameRunning = false;
+            moonCutFrames=0;moonCutPlayer=null;
             tipCountdown=0; openingRebound=false;
             checkUpState = null; resetDelay = 0; pendingScorer = null;
             statusBanner.textContent = '';
